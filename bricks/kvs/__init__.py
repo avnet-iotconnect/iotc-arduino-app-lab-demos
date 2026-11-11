@@ -8,7 +8,10 @@ Where the frames come from
     ``KVS_SOURCE=auto`` (default): the brick connects to the websocket of the app's Edge Impulse video
     runner (the ``video_object_detection`` and ``video_image_classification`` bricks), switches its camera
     preview on and receives the JPEG frames the runner already decodes. The camera stays owned by the runner,
-    so detection keeps working and no second camera reader is needed.
+    so detection keeps working and no second camera reader is needed. Apps built on the ``pose_estimation``
+    brick (Pose Detection on the VENTUNO Q) have no such preview; there the brick reads the annotated MJPEG
+    stream the pose runner serves (``http://pose_estimation:5002/stream``, skeletons included).
+    ``KVS_SOURCE=mjpeg``: the brick reads the multipart MJPEG stream named by ``KVS_MJPEG_URL``.
     ``KVS_SOURCE=push``: the app hands JPEG frames over with ``push_frame(jpeg_bytes)`` (apps that own the
     camera themselves, e.g. with ``arduino.app_peripherals.camera.Camera``).
 
@@ -57,6 +60,7 @@ CERT_FILE = "device-cert.pem"
 KEY_FILE = "device-pkey.pem"
 RUNNER_HOSTS = ("ei-video-obj-detection-runner", "ei-video-classification-runner")
 RUNNER_PORT = 4912
+MJPEG_SOURCES = (("pose_estimation", "http://pose_estimation:5002/stream"),)  # (service host, annotated MJPEG stream)
 CA_CANDIDATES = ("/etc/ssl/certs/Amazon_Root_CA_1.pem", "/etc/ssl/certs/ca-certificates.crt")
 _TICK_S = 0.5
 _RETRY_S = 5.0
@@ -97,7 +101,10 @@ class KvsStream:
         credentials_dir: Folder with ``iotcDeviceConfig.json``, ``device-cert.pem`` and ``device-pkey.pem``.
             Default ``KVS_CREDENTIALS_DIR`` or ``/app/data/kvs`` (falls back to ``/app/data/iotconnect``).
         libs_dir: Folder with ``libgstkvssink.so`` and its libraries. Default ``KVS_LIBS_DIR``.
-        source: ``"auto"`` (video runner frames) or ``"push"`` (frames from ``push_frame``). Default ``KVS_SOURCE``.
+        source: ``"auto"`` (the app's video or pose runner), ``"mjpeg"`` (the stream in ``mjpeg_url``) or ``"push"``
+            (frames from ``push_frame``). Default ``KVS_SOURCE``.
+        mjpeg_url: Multipart MJPEG stream to read; ``"auto"`` = the pose runner's stream when the app has one.
+            Default ``KVS_MJPEG_URL``.
         fps: Frames per second sent to the stream. Default ``KVS_FPS`` or 10.
         bitrate: H.264 bitrate in bit/s. Default ``KVS_BITRATE`` or 600000.
         autostart: Stream as soon as the app runs. Default ``KVS_AUTOSTART`` or true.
@@ -110,6 +117,7 @@ class KvsStream:
         credentials_dir: str | os.PathLike[str] | None = None,
         libs_dir: str | os.PathLike[str] | None = None,
         source: str | None = None,
+        mjpeg_url: str | None = None,
         fps: float | None = None,
         bitrate: int | None = None,
         autostart: bool | None = None,
@@ -125,8 +133,10 @@ class KvsStream:
         self._key_path = base / KEY_FILE
         self._libs_dir = Path(libs_dir) if libs_dir is not None else Path(_env("KVS_LIBS_DIR", "/app/data/kvs/libs"))
         self._source = (source or _env("KVS_SOURCE", "auto")).strip().lower()
-        if self._source not in ("auto", "push"):
-            raise ValueError(f"KvsStream source must be 'auto' or 'push', got '{self._source}'")
+        if self._source not in ("auto", "mjpeg", "push"):
+            raise ValueError(f"KvsStream source must be 'auto', 'mjpeg' or 'push', got '{self._source}'")
+        url = (mjpeg_url if mjpeg_url is not None else _env("KVS_MJPEG_URL", "auto")).strip()
+        self._mjpeg_url_override = "" if url.lower() == "auto" else url
         try:
             self._fps = float(fps if fps is not None else _env("KVS_FPS", "10"))
         except ValueError:
@@ -493,8 +503,8 @@ class KvsStream:
         writer = threading.Thread(target=self._write_frames, args=(proc,), name="KvsStream.writer", daemon=True)
         writer.start()
         source = None
-        if self._source == "auto":
-            source = threading.Thread(target=self._pump_runner_frames, name="KvsStream.runner", daemon=True)
+        if self._source in ("auto", "mjpeg"):
+            source = threading.Thread(target=self._pump_frames, name="KvsStream.source", daemon=True)
             source.start()
         started = time.time()
         try:
@@ -581,52 +591,120 @@ class KvsStream:
             self._frames_sent += 1
             self._last_frame_ts = time.time()
 
-    def _pump_runner_frames(self) -> None:
-        """Receives the camera preview of the app's video runner over its websocket."""
-        from websockets.sync.client import connect
-
+    def _pump_frames(self) -> None:
+        """Finds where the app's frames come from and receives them while the session lasts: the video runner's
+        websocket preview (``KVS_SOURCE=auto``), or a multipart MJPEG stream (the pose runner's, or ``KVS_MJPEG_URL``)."""
         announced = False
         while self._session_alive.is_set():
-            host = self._runner_host or next((h for h in RUNNER_HOSTS if _resolvable(h)), "")
-            if not host:
+            host = ""
+            if self._source == "auto" and not self._mjpeg_url_override:
+                host = self._runner_host if self._runner_host in RUNNER_HOSTS else next((h for h in RUNNER_HOSTS if _resolvable(h)), "")
+            url = "" if host else self._mjpeg_url()
+            if host:
+                self._runner_host = host
+                self._pump_runner_frames(host)
+            elif url:
+                self._runner_host = url
+                self._pump_mjpeg_frames(url)
+            else:
                 if not announced:
-                    logger.warning("No video runner found (video_object_detection / video_image_classification brick). "
-                                   "Set KVS_SOURCE=push and call push_frame() from the app.")
+                    logger.warning("No frame source found: no video runner (video_object_detection / video_image_classification brick), "
+                                   "no pose runner and no KVS_MJPEG_URL. Set KVS_SOURCE=push and call push_frame() from the app.")
                     announced = True
                 time.sleep(_RETRY_S)
-                continue
-            self._runner_host = host
-            try:
-                with connect(f"ws://{host}:{RUNNER_PORT}", max_size=None, open_timeout=10) as ws:
-                    ws.send(json.dumps({"type": "toggle-camera-preview", "enabled": True}))
-                    logger.info(f"Receiving camera frames from {host}")
-                    while self._session_alive.is_set():
-                        try:
-                            message = ws.recv(timeout=2)
-                        except TimeoutError:
-                            continue
-                        try:
-                            msg = json.loads(message)
-                        except (TypeError, ValueError):
-                            continue
-                        kind = msg.get("type")
-                        if kind == "classification":
-                            if self._overlay_enabled:
-                                self._ingest_runner_result(msg.get("result"))
-                            continue
-                        if kind != "camera-preview":
-                            continue
-                        image = msg.get("image") or ""
-                        if "," in image:
-                            image = image.split(",", 1)[1]
-                        try:
-                            self._enqueue(base64.b64decode(image))
-                        except (ValueError, TypeError):
-                            continue
-            except Exception as exc:  # noqa: BLE001 - the runner restarts with the app, keep retrying
-                if self._session_alive.is_set():
-                    logger.warning(f"Video runner connection lost ({exc}); retrying")
-                    time.sleep(2.0)
+
+    def _mjpeg_url(self) -> str:
+        if self._mjpeg_url_override:
+            return self._mjpeg_url_override
+        return next((url for host, url in MJPEG_SOURCES if _resolvable(host)), "")
+
+    def _pump_runner_frames(self, host: str) -> None:
+        """Receives the camera preview of the app's video runner over its websocket (one connection; the caller retries)."""
+        from websockets.sync.client import connect
+
+        try:
+            with connect(f"ws://{host}:{RUNNER_PORT}", max_size=None, open_timeout=10) as ws:
+                ws.send(json.dumps({"type": "toggle-camera-preview", "enabled": True}))
+                logger.info(f"Receiving camera frames from {host}")
+                while self._session_alive.is_set():
+                    try:
+                        message = ws.recv(timeout=2)
+                    except TimeoutError:
+                        continue
+                    try:
+                        msg = json.loads(message)
+                    except (TypeError, ValueError):
+                        continue
+                    kind = msg.get("type")
+                    if kind == "classification":
+                        if self._overlay_enabled:
+                            self._ingest_runner_result(msg.get("result"))
+                        continue
+                    if kind != "camera-preview":
+                        continue
+                    image = msg.get("image") or ""
+                    if "," in image:
+                        image = image.split(",", 1)[1]
+                    try:
+                        self._enqueue(base64.b64decode(image))
+                    except (ValueError, TypeError):
+                        continue
+        except Exception as exc:  # noqa: BLE001 - the runner restarts with the app, keep retrying
+            if self._session_alive.is_set():
+                logger.warning(f"Video runner connection lost ({exc}); retrying")
+                time.sleep(2.0)
+
+    def _pump_mjpeg_frames(self, url: str) -> None:
+        """Reads a ``multipart/x-mixed-replace`` MJPEG stream and keeps one frame per 1/KVS_FPS second, so a runner
+        that serves 30 or more frames per second does not push them all through the decoder (one connection; the
+        caller retries)."""
+        import re
+        import urllib.request
+
+        min_interval = 1.0 / self._fps
+        last = 0.0
+        try:
+            with urllib.request.urlopen(url, timeout=10) as resp:
+                content_type = resp.headers.get("Content-Type", "")
+                match = re.search(r'boundary="?([^";]+)"?', content_type)
+                if "multipart" not in content_type or not match:
+                    raise ValueError(f"not a multipart MJPEG stream (Content-Type: {content_type or 'none'})")
+                boundary = b"--" + match.group(1).strip().encode()
+                logger.info(f"Receiving camera frames from {url}")
+                buf = bytearray()
+                while self._session_alive.is_set():
+                    chunk = resp.read1(65536)
+                    if not chunk:
+                        raise ConnectionError("stream ended")
+                    buf += chunk
+                    while True:
+                        start = buf.find(boundary)
+                        if start < 0:
+                            break
+                        head_end = buf.find(b"\r\n\r\n", start)
+                        if head_end < 0:
+                            break
+                        body_start = head_end + 4
+                        headers = bytes(buf[start + len(boundary):head_end]).decode(errors="replace")
+                        length = re.search(r"(?i)content-length:\s*(\d+)", headers)
+                        if length:
+                            body_end = body_start + int(length.group(1))
+                            if len(buf) < body_end:
+                                break
+                        else:
+                            body_end = buf.find(boundary, body_start)
+                            if body_end < 0:
+                                break
+                        jpeg = bytes(buf[body_start:body_end]).rstrip(b"\r\n")
+                        del buf[:body_end]
+                        now = time.time()
+                        if jpeg.startswith(b"\xff\xd8") and now - last >= min_interval:
+                            last = now
+                            self._enqueue(jpeg)
+        except Exception as exc:  # noqa: BLE001 - the runner restarts with the app, keep retrying
+            if self._session_alive.is_set():
+                logger.warning(f"MJPEG stream {url} lost ({exc}); retrying")
+                time.sleep(2.0)
 
     # --- overlay: the runner's detections drawn on the frames ---
 

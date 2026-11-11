@@ -88,6 +88,26 @@ Two kinds of message are sent:
    This copies the brick into the app, lists it in `app.yaml` and copies the device credentials into `<APP_LAB_FOLDER>/data/iotconnect`. The credentials come from `scripts/credentials.sh` (workshop README, section 3); on the VENTUNO Q they live in `$HOME/.iotconnect`, which the script finds on its own.
 4) Run the app from App Lab, open the web interface at `<board-ip>:7000`, play the game and verify the telemetry in /IOTCONNECT.
 
+## Live video (KVS brick)
+
+With the [KVS brick](../../bricks/kvs/README.md) installed, this example also streams the camera to /IOTCONNECT Video
+Streaming (Kinesis Video Streams) and to the App Lab Cloud Console, skeleton overlay included. The `pose_estimation`
+runner owns the camera and serves its annotated picture as an MJPEG stream on port 5002 (the picture the web page
+shows); the brick reads that stream, so the game is not affected. `main.py` creates the brick when it is present and
+runs unchanged without it.
+
+The workshop's VENTUNO Q device `ventunoQ0` was created before video streaming was enabled on the template, so the video
+goes out through the companion device `ventunoQ0cam` (same template, video streaming on), whose credentials live in
+`~/.iotconnect-cam` on the board:
+
+```bash
+bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_kvs_brick.sh <APP_LAB_FOLDER> --creds-from ~/.iotconnect-cam
+```
+
+Restart the app afterwards; `App logs` shows `Receiving camera frames from http://pose_estimation:5002/stream` and
+`Streaming to Kinesis Video: started`. Watch it on that device's **Video Streaming** tab or in the console's **Live
+video** panel of the `ventunoQ0` card, which falls back to `ventunoQ0cam` by itself (expect 3 to 4 seconds of delay).
+
 ## Notes
 - Arduino VENTUNO Q only: the `pose_estimation` brick runs on the board's NPU and is not available on the UNO Q.
   Its model (PoseNet MobileNet Pose Estimation) comes with App Lab: nothing to download.

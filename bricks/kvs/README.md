@@ -4,15 +4,18 @@ Streams the camera of an Arduino App Lab app to **/IOTCONNECT Video Streaming** 
 The stream shows up on the device's **Video Streaming** tab in /IOTCONNECT and on the
 [App Lab Cloud Console](https://avnet-qpet-leaderboard.s3.us-east-1.amazonaws.com/console/index.html) while the
 app runs. Verified on the Arduino UNO Q with the Detect Objects on Camera, Face Detector on Camera, Person
-classifier on camera and Object Hunting examples, and on the Arduino VENTUNO Q with Smart Mirror.
+classifier on camera and Object Hunting examples, and on the Arduino VENTUNO Q with Smart Mirror and Pose Detection.
 
 ## How it works
 
 - **Frames.** The video detection bricks (`video_object_detection`, `video_image_classification`) own the USB camera
   through their model runner. The brick connects to that runner's websocket, switches its camera preview on and
   receives the decoded JPEG frames (about 10 per second at 640x480). Detection keeps working and no second camera
-  reader is needed. Apps that own the camera themselves hand frames over with `kvs.push_frame(jpeg_bytes)`
-  (`KVS_SOURCE=push`).
+  reader is needed. Apps built on the `pose_estimation` brick (Pose Detection on the VENTUNO Q) have no such
+  preview; there the brick reads the annotated MJPEG stream the pose runner serves on port 5002 (the picture the
+  app's web page shows, skeletons included) and keeps one frame per 1/`KVS_FPS` second. Any other multipart MJPEG
+  stream works through `KVS_SOURCE=mjpeg` and `KVS_MJPEG_URL`. Apps that own the camera themselves hand frames
+  over with `kvs.push_frame(jpeg_bytes)` (`KVS_SOURCE=push`).
 - **Encoding and upload.** A GStreamer pipeline decodes the JPEGs, encodes them with the board's hardware H.264 encoder
   (`v4l2h264enc`, the Qualcomm Venus codec on the UNO Q; `x264enc`/`openh264enc` are used when present instead) and
   uploads with the AWS KVS producer plugin `kvssink`. One key frame per second, 600 kbit/s by default.
@@ -44,14 +47,15 @@ classifier on camera and Object Hunting examples, and on the Arduino VENTUNO Q w
    except ImportError:
        kvs_stream = None
    ```
-4. Start (or restart) the app. `App logs` shows `Receiving camera frames from ei-video-obj-detection-runner` and
-   `Streaming to Kinesis Video: started`.
+4. Start (or restart) the app. `App logs` shows `Receiving camera frames from ei-video-obj-detection-runner` (or
+   `... from http://pose_estimation:5002/stream`) and `Streaming to Kinesis Video: started`.
 
 ## Variables (app.yaml or the brick panel in App Lab)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `KVS_SOURCE` | `auto` | `auto` = the app's video runner; `push` = frames from `push_frame()` |
+| `KVS_SOURCE` | `auto` | `auto` = the app's video or pose runner; `mjpeg` = the stream in `KVS_MJPEG_URL`; `push` = frames from `push_frame()` |
+| `KVS_MJPEG_URL` | `auto` | multipart MJPEG stream to read (`mjpeg`, or `auto` when set); `auto` = the pose runner's stream when the app has one |
 | `KVS_FPS` | `10` | frames per second sent to the stream |
 | `KVS_BITRATE` | `600000` | H.264 bitrate, bit/s |
 | `KVS_AUTOSTART` | `true` | stream as soon as the app runs; `false` = wait for `start_stream()` |
@@ -81,7 +85,8 @@ With `KVS_OVERLAY=true` (default) the brick draws the video runner's results on 
 label and confidence per detected object (object detection, face detection, object hunting) or the top label for
 image classification. The runner reports boxes in preview-frame pixels, so they line up with the picture. Apps that
 feed frames with `push_frame()` can pass their own results with `kvs.set_overlay([...])` (items with `label`,
-optional `confidence` and optional `box=(x1, y1, x2, y2)`); results older than 1.5 s are not drawn.
+optional `confidence` and optional `box=(x1, y1, x2, y2)`); results older than 1.5 s are not drawn. The pose runner draws
+its skeletons and boxes itself; Pose Detection adds the name of a recognised pose as a tag the same way.
 
 ## Latency
 

@@ -8,7 +8,9 @@
 # Run `bash scripts/add_iotconnect_brick.sh <app> --direct` on the app first: it copies the brick
 # into <app>/bricks/iotconnect, lists it in app.yaml and copies the device credentials into
 # <app>/data/iotconnect. App Lab puts /app/bricks on PYTHONPATH, which is what makes
-# `from iotconnect import IoTConnect` work.
+# `from iotconnect import IoTConnect` work. With the optional KVS brick (bricks/kvs, added with
+# `bash scripts/add_kvs_brick.sh <app> --creds-from ~/.iotconnect-cam`) the annotated camera picture also goes to
+# /IOTCONNECT Video Streaming; the brick reads the pose runner's MJPEG stream on its own.
 
 import time
 
@@ -18,6 +20,15 @@ from arduino.app_bricks.web_ui import WebUI
 
 # ---- /IOTCONNECT brick (bricks/iotconnect, see bricks/iotconnect/README.md) ----
 from iotconnect import IoTConnect
+
+# ---- KVS Video Stream brick (bricks/kvs, see bricks/kvs/README.md), optional ----
+# Streams the pose runner's annotated camera picture to /IOTCONNECT Video Streaming. Without the brick this does nothing.
+try:
+    from kvs import KvsStream
+
+    kvs_stream = KvsStream()
+except ImportError:
+    kvs_stream = None
 
 UNOQ_DEMO_NAME = "pose-detection"
 IOTC_INTERVAL_SEC = 1.0  # minimum time between two pose-event telemetry messages (0 = every event)
@@ -87,6 +98,8 @@ def send_people_telemetry(count):
 
 def on_pose(pose):
     ui.send_message("pose", {"name": pose.name, "event": pose.event})
+    if kvs_stream is not None and pose.event == "enter":
+        kvs_stream.set_overlay([{"label": pose.name, "confidence": pose.confidence}])  # tag on the video for 1.5 s
     send_pose_telemetry(pose)
 
 

@@ -10,7 +10,10 @@ variables:
     description: "Folder with the KVS producer GStreamer plugin and its libraries, filled by scripts/add_kvs_brick.sh."
     default_value: /app/data/kvs/libs
   - name: KVS_SOURCE
-    description: "auto = the frames of the app's video runner (video_object_detection / video_image_classification bricks); push = frames the app hands over with push_frame()."
+    description: "auto = the frames of the app's video runner (video_object_detection / video_image_classification bricks) or, for apps built on the pose_estimation brick, the pose runner's annotated MJPEG stream; mjpeg = the multipart MJPEG stream named by KVS_MJPEG_URL; push = frames the app hands over with push_frame()."
+    default_value: auto
+  - name: KVS_MJPEG_URL
+    description: "Multipart MJPEG stream to read the frames from (KVS_SOURCE=mjpeg, or auto when set). auto = the pose runner's http://pose_estimation:5002/stream when that runner is part of the app."
     default_value: auto
   - name: KVS_FPS
     description: "Frames per second sent to the stream."
