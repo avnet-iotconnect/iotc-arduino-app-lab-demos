@@ -113,6 +113,8 @@ conjunction with an automated bash script. Follow these steps to complete the pr
 9. In the resulting page, click on the "Create Device" button in the top-right of the screen.
 
 10. Customize the "Unique ID" and "Device Name" fields to your needs (both fields should be identical though).
+    Each board is its own device: if you have both a UNO Q and a VENTUNO Q, onboard each one separately with its own
+    name (the workshop uses `unoQ0` and `ventunoQ0`).
 
 11. Select the most appropriate option for your device from the "Entity" dropdown (only for organization, does not
     affect connectivity).
@@ -123,13 +125,13 @@ conjunction with an automated bash script. Follow these steps to complete the pr
 
 14. Execute the automated device credentials script with this command:
 
-```
-bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/credentials.sh
-```
+    ```bash
+    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/credentials.sh
+    ```
 
     The script prints the folder it writes to: `/opt/demo` when that folder exists and is writable (UNO Q with
-    section 2 done as shown), otherwise `/home/arduino/.iotconnect` (VENTUNO Q). `add_iotconnect_brick.sh` looks in
-    the same two places.
+    section 2 done as shown), otherwise `/home/arduino/.iotconnect` (VENTUNO Q). `add_iotconnect_brick.sh` and
+    `add_kvs_brick.sh` look in the same two places.
 
 15. If you generated a new certificate, when prompted, press ENTER to print it.  
     If you chose to reuse existing credentials, the script may skip certificate reprint.
@@ -145,9 +147,9 @@ certificate box in the /IOTCONNECT device creation page.
 19. Open the configuration file in a text editor and copy its entirety to your clipboard.
 
 20. Back in the terminal of your Arduino, paste **(using RIGHT-CLICK, because CTRL+V does not work in the App Lab Terminal)** 
-the contents (of the configuration file from your clipboard as instructed by the next step of the script, and then press ENTER.
+the contents of the configuration file from your clipboard as instructed by the next step of the script, and then press ENTER.
 
-21. The onboarding process is complete. 
+21. The onboarding process is complete. Next: section 4 on the UNO Q; on the VENTUNO Q skip to section 5.
 
 
 ## 4. Set Up /IOTCONNECT SDK and Relay Service
@@ -236,7 +238,7 @@ In Arduino App Lab:
 2) Click on the example application you wish to utilize.
 3) Click on "Copy and edit app" in the top-right corner
 4) Name your copy of the app (ideally similar to the app names in this repo)
-5) Copy the /IOTCONNECT-enabled python files and relay client from the workshop repo into the app:
+5) **UNO Q:** copy the /IOTCONNECT-enabled python files and relay client from the workshop repo into the app:
    ```bash
    cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/<example>/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/ && \
    cp /opt/demo/iotc_relay_client.py /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
@@ -248,14 +250,18 @@ In Arduino App Lab:
 >   cp /opt/demo/iotc_relay_client.py /home/arduino/ArduinoApps/my-blink-app/python/
 >   ```
 
-6) Or let the /IOTCONNECT brick do the relay client's job (same `main.py`, same telemetry and commands, no code
-   changes): copy the python files as above, then run the installer instead of copying the relay client:
+6) **VENTUNO Q (or a UNO Q that should use the brick):** let the /IOTCONNECT brick do the relay client's job (same
+   `main.py`, same telemetry and commands, no code changes). Copy only the python files, then run the installer:
    ```bash
+   cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/<example>/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/ && \
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER>
    ```
-   Each example README shows both lines under **On the UNO Q**, and the brick line under **On the VENTUNO Q**. `add_iotconnect_brick.sh <APP_LAB_FOLDER> --remove` puts the classic
-   relay client back (with the unchanged `main.py`; if you copied a `brick/main.py`, copy the example's `python/main.py`
-   back first). Two examples also ship a `brick/main.py` written directly against the brick's API:
+   On the VENTUNO Q there is no relay, so the installer uses direct mode and copies the device credentials into the
+   app (add `--direct` to insist). The `[VQ]` examples are set up the same way; their READMEs give the exact lines.
+   Each example README shows both lines under **On the UNO Q**, and the brick line under **On the VENTUNO Q**.
+   On the UNO Q, `add_iotconnect_brick.sh <APP_LAB_FOLDER> --remove` puts the classic relay client back (with the
+   unchanged `main.py`; if you copied a `brick/main.py`, copy the example's `python/main.py` back first). The VENTUNO Q
+   has no relay client to go back to, so it keeps the brick. Two examples also ship a `brick/main.py` written directly against the brick's API:
    [image-classification](app-configs/image-classification/brick/main.py) and
    [object-hunting](app-configs/object-hunting/brick/main.py).
 
@@ -319,6 +325,19 @@ Use these /IOTCONNECT-specific guides:
 
 Expected result: the selected App Lab example runs on the board and publishes telemetry to /IOTCONNECT.
 
+To check the connection on the board, open the app's logs in App Lab (or run
+`arduino-app-cli app logs user:<APP_LAB_FOLDER>` in the terminal):
+
+- **Relay client (UNO Q):** telemetry goes through the `iotc-relay` service; see the tip below to manage it.
+- **/IOTCONNECT brick (VENTUNO Q, or a UNO Q set up with the brick):** the `IoTConnect` lines show
+  `Connected to /IOTCONNECT` once the device is online. The first start of an app with the brick installs the
+  brick's SDK, so the board needs internet access then. If the line does not appear, look up the log message in the
+  brick's [troubleshooting table](bricks/iotconnect/README.md#troubleshooting). The most common ones: `Missing
+  .../iotcDeviceConfig.json` from the installer (run section 3 again, or pass `--creds-from <folder>`),
+  `App preparation failed` (the board was offline on the first start: connect it and start the app again) and a
+  connect/disconnect loop (another app or board is connected with the same device identity). To take the device
+  offline, stop the app.
+
 > [!TIP]
 > You can manually manage the /IOTCONNECT Relay Service on your UNO Q (the VENTUNO Q has no relay service).
 >
@@ -351,7 +370,9 @@ Expected result: the selected App Lab example runs on the board and publishes te
 
 ## 7. VENTUNO Q Notes
 
-The Arduino VENTUNO Q runs the same App Lab, so sections 1 to 3 and 5 to 6 apply unchanged. What differs:
+The Arduino VENTUNO Q runs the same App Lab. Follow sections 1 to 3 (with the VENTUNO Q notes in sections 1 to 3),
+skip section 4, then follow section 5 with the brick (Option A, or Option B step 6) and section 6. Each example
+README has an **On the VENTUNO Q** section with the exact commands. What differs:
 
 - **Brick only.** The VENTUNO Q does not run the relay service or the Python Lite SDK install of section 4. Every app
   connects through the [/IOTCONNECT brick](bricks/iotconnect/README.md) in direct mode:

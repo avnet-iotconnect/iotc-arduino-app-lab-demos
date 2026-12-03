@@ -32,7 +32,8 @@ classifier on camera and Object Hunting examples, and on the Arduino VENTUNO Q w
    resource through **Device -> Edit** (Video stream resource: Kinesis Video Stream). Through the REST API this is
    `PUT /api/v2.1/device-template/{templateGuid}/property` with `videoStreamResource: 1, videoStreamType: 1,
    autoStartVideoStream: true` and `PUT /api/v2.1/Device/{deviceGuid}` with `videoStreamResource: 1`.
-2. On the board (the workshop repo cloned as in README section 2, device credentials in `/opt/demo` as in section 3):
+2. On the board (the workshop repo cloned as in README section 2, device credentials from section 3 in `/opt/demo` on
+   the UNO Q or `/home/arduino/.iotconnect` on the VENTUNO Q; the script finds either):
    ```bash
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_kvs_brick.sh <APP_LAB_FOLDER>
    ```

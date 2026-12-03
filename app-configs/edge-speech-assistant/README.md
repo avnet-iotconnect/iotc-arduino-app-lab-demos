@@ -78,6 +78,10 @@ Each speech request produces two messages: `status` = `started` when the text is
 `speak` says the text through the speaker, e.g. `speak Hello from the cloud`. The whole parameter is the text (the words are joined with spaces); the ack is `speaking <n> chars`, playback runs in the background and the telemetry above reports when it finishes. Empty text is acknowledged as failed. `stop` interrupts the current speech and discards any speech still waiting for the speaker (ack `stopped`): like the web UI's Stop button, it means silence. Both commands need "Acknowledgement Required" in the template (the templates in this repo have it).
 
 ## How to Use in App Lab
+
+Prerequisites: sections 1 to 3 of the [main README](../../README.md) (onboarded device, VENTUNO Q board update
+installed). This example does not use the relay service of section 4.
+
 1) In App Lab open **Examples**, pick **Edge Speech Assistant** and click **Copy and edit app**; give the copy a name (its folder is `<APP_LAB_FOLDER>` below).
 2) Copy the /IOTCONNECT-enabled python files into the app:
    ```bash
@@ -87,12 +91,19 @@ Each speech request produces two messages: `status` = `started` when the text is
    ```bash
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
    ```
-   The device credentials come from `scripts/credentials.sh` (README section 3); on the VENTUNO Q they live in `$HOME/.iotconnect`, and the script copies them into the app's `data/iotconnect/`. The script finds them there on its own; pass `--creds-from <dir>` only if you keep the credentials somewhere else.
+   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials that
+   `credentials.sh` saved in section 3 of the main README (`/home/arduino/.iotconnect`, or `/opt/demo` if you created
+   it) into `<APP_LAB_FOLDER>/data/iotconnect`. If it reports `Missing .../iotcDeviceConfig.json`, run section 3
+   again, or point it at the folder with `--creds-from <folder>`. Delete `data/iotconnect` before exporting or
+   sharing the app.
 4) The **Text-to-Speech (TTS)** brick runs **Piper TTS (English)** (79 MB, CLI id `pipertts_en`). The first time
    you run the app on a board without it, App Lab sees that the model is missing and asks you to download it
    (see Notes); to do it ahead, open your copy of the app, select the brick in the **Bricks** section of the
    editor sidebar, open **AI Models** and click **Download** on its card.
-5) Run the app and verify telemetry in /IOTCONNECT: type a text in the web UI (`http://<VENTUNO-Q-IP>:7000`) and press Play, or send `speak <text>` from the device's command page.
+5) Run the app and verify telemetry in /IOTCONNECT: type a text in the web UI (`http://<board-ip>:7000`) and press Play, or send `speak <text>` from the device's command page.
+   The first start installs the brick's /IOTCONNECT SDK, so the board needs internet access then. In App Lab's app
+   logs, `Connected to /IOTCONNECT` confirms the link; if it does not appear, see
+   [main README section 6](../../README.md#6-run-the-app-and-confirm-telemetry).
 
 ## Notes
 - Everything runs on the VENTUNO Q: the first launch downloads the audio container and the text-to-speech model, so it can take a few minutes, and the brick installs the /IOTCONNECT Python SDK on the first start (the board needs internet access then).

@@ -78,6 +78,10 @@ Every final transcription chunk (the `full_text` events the web UI appends to th
 `start-dictation` does what the microphone button does: it transcribes from the microphone, forwards the text to the web UI and publishes telemetry, and stops itself after `seconds` (`15` when the parameter is empty; any number greater than 0). The ack fails while a dictation is already running, from the UI or from an earlier command. `stop-dictation` ends the running dictation, whichever side started it (ack `stopped`). `set-language <code>` selects the transcription language for the next dictation (`en`, `it`, `es`, `de`, `fr`, `pt`, `nl`, `ja`, `pl`, ...; ack `language <code>`), the same thing the UI's language picker does.
 
 ## How to Use in App Lab
+
+Prerequisites: sections 1 to 3 of the [main README](../../README.md) (onboarded device, VENTUNO Q board update
+installed). This example does not use the relay service of section 4.
+
 1) In App Lab, go to **Examples** -> **Edge Dictation Assistant** -> **Copy and edit app** and give the copy a name (that is `<APP_LAB_FOLDER>` below).
 2) Copy the /IOTCONNECT-enabled python files into the app:
    ```bash
@@ -87,14 +91,21 @@ Every final transcription chunk (the `full_text` events the web UI appends to th
    ```bash
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
    ```
-   The device credentials come from `scripts/credentials.sh` (section 3 of the main README); on the VENTUNO Q they live in `$HOME/.iotconnect`. If the script reports missing credential files, tell it where they are: `bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct --creds-from $HOME/.iotconnect`.
+   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials that
+   `credentials.sh` saved in section 3 of the main README (`/home/arduino/.iotconnect`, or `/opt/demo` if you created
+   it) into `<APP_LAB_FOLDER>/data/iotconnect`. If it reports `Missing .../iotcDeviceConfig.json`, run section 3
+   again, or point it at the folder with `--creds-from <folder>`. Delete `data/iotconnect` before exporting or
+   sharing the app.
 4) Get the model onto the board, once: the `asr` brick runs **Whisper Small (quantized)** (343 MB). The first time
    you run the app on a board without it, App Lab sees that the model is missing and asks you to download it;
    accept and wait. To download ahead of time, or to check, open your copy of the app, select the **Automatic
    Speech Recognition (ASR)** brick in the **Bricks** section of the editor sidebar and open **AI Models**: the
    model's card shows **Download** or **Installed**. From the board's terminal instead:
    `arduino-app-cli model install whisper-small-quantized`.
-5) Run the app, open its web UI (`<VENTUNO-IP-ADDRESS>:7000`), start a dictation with the microphone button (or send `start-dictation` from /IOTCONNECT) and verify the telemetry in /IOTCONNECT.
+5) Run the app, open its web UI (`http://<board-ip>:7000`), start a dictation with the microphone button (or send `start-dictation` from /IOTCONNECT) and verify the telemetry in /IOTCONNECT.
+   The first start installs the brick's /IOTCONNECT SDK, so the board needs internet access then. In App Lab's app
+   logs, `Connected to /IOTCONNECT` confirms the link; if it does not appear, see
+   [main README section 6](../../README.md#6-run-the-app-and-confirm-telemetry).
 
 ## Notes
 - The ASR model runs entirely on the VENTUNO Q; the first dictation after startup can take a moment while the model loads.

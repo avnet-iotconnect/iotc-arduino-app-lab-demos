@@ -32,7 +32,7 @@ This app plays audio, so the board needs a speaker.
 - USB speaker, or a 3.5 mm speaker through the [Arduino UNO Media Carrier](https://store.arduino.cc/products/uno-media-carrier)
 
 **USB-C hub with external power (UNO Q, when using a USB audio device):**
-- [Arduino USB-C hub](https://store.arduino.cc/products/usb-c-hub-8-in-1) plus a 5 V / 3 A power supply, because the UNO Q's single USB-C port must feed both power and the audio device. Run the app in Network Mode or SBC Mode in that case. On the VENTUNO Q, plug a USB speaker straight into one of the board's USB ports.
+- [Arduino USB-C hub](https://store.arduino.cc/products/usb-c-hub-8-in-1) plus a 5 V / 3 A power supply, because the UNO Q's single USB-C port must feed both power and the audio device. Run the app in Network Mode or SBC Mode in that case. On the VENTUNO Q, plug a USB speaker straight into one of the board's two USB-A ports; no hub is needed.
 
 ## Device Template
 Quickstart: use the shared master template at `app-configs/arduino-app-lab-template.json`. It is imported once during onboarding and contains the telemetry fields and commands of every example, so a single device can run all of them.
@@ -117,10 +117,15 @@ service, so the app connects through the /IOTCONNECT brick (main README, section
    cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/music-composer/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
    ```
-   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials from
-   `/home/arduino/.iotconnect` into `<APP_LAB_FOLDER>/data/iotconnect`; `main.py` runs unchanged through the brick's
-   relay-client shim. Delete `data/iotconnect` before exporting or sharing the app.
+   The script copies the brick into the app, lists it in `app.yaml`, turns `python/iotc_relay_client.py` into a
+   shim so `main.py` runs unchanged on the brick, and copies the device credentials that `credentials.sh` saved in
+   section 3 (`/home/arduino/.iotconnect`, or `/opt/demo` if you created it) into `<APP_LAB_FOLDER>/data/iotconnect`.
+   If it reports `Missing .../iotcDeviceConfig.json`, run section 3 again, or point it at the folder with
+   `--creds-from <folder>`. Delete `data/iotconnect` before exporting or sharing the app.
 2) Run the app and verify telemetry in /IOTCONNECT.
+   The first start installs the brick's /IOTCONNECT SDK, so the board needs internet access then. In App Lab's app
+   logs, `Connected to /IOTCONNECT` confirms the link; if it does not appear, see
+   [main README section 6](../../README.md#6-run-the-app-and-confirm-telemetry).
 
 ## Notes
 - If the example sends telemetry only on user action, you will not see data until that action occurs.

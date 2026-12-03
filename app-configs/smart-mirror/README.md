@@ -79,6 +79,10 @@ Each completed scan produces one message. `source` is `web_ui` (the **Scan your 
 `scan-look` analyses the latest camera frame exactly like the web UI button does, shows the result on every open mirror page and returns the response preview as the acknowledgement. When no camera frame is available the command is acknowledged as failed.
 
 ## How to Use in App Lab
+
+Prerequisites: sections 1 to 3 of the [main README](../../README.md) (onboarded device, VENTUNO Q board update
+installed). This example does not use the relay service of section 4.
+
 1) In App Lab go to **Examples**, open **Smart Mirror** and choose **Copy and edit app**; the name you give the copy is `<APP_LAB_FOLDER>` below.
 2) Copy the /IOTCONNECT-enabled python files into the app:
    ```bash
@@ -88,14 +92,21 @@ Each completed scan produces one message. `source` is `web_ui` (the **Scan your 
    ```bash
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
    ```
-   The device credentials come from `scripts/credentials.sh` (README section 3). On the VENTUNO Q they live in `$HOME/.iotconnect`, where the script finds them and copies them into the app's `data/iotconnect` folder.
+   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials that
+   `credentials.sh` saved in section 3 of the main README (`/home/arduino/.iotconnect`, or `/opt/demo` if you created
+   it) into `<APP_LAB_FOLDER>/data/iotconnect`. If it reports `Missing .../iotcDeviceConfig.json`, run section 3
+   again, or point it at the folder with `--creds-from <folder>`. Delete `data/iotconnect` before exporting or
+   sharing the app.
 4) Get the model onto the board, once: the `vlm` brick runs **Qwen 3-VL-4B VLM** (4.1 GB). The first time you run
    the app on a board without it, App Lab sees that the model is missing and asks you to download it; accept
    and wait. To download ahead of time, or to check, open your copy of the app, select the **Vision Language
    Model (VLM)** brick in the **Bricks** section of the editor sidebar and open **AI Models**: the model's card
    shows **Download** or **Installed**. From the board's terminal instead:
    `arduino-app-cli model install genie:qwen3_vl_4b_instruct`.
-5) Run the app, open `<board-name>.local:7000`, tap **Scan your look** and verify the telemetry in /IOTCONNECT.
+5) Run the app, open `http://<board-ip>:7000`, tap **Scan your look** and verify the telemetry in /IOTCONNECT.
+   The first start installs the brick's /IOTCONNECT SDK, so the board needs internet access then. In App Lab's app
+   logs, `Connected to /IOTCONNECT` confirms the link; if it does not appear, see
+   [main README section 6](../../README.md#6-run-the-app-and-confirm-telemetry).
 
 ## Live video (KVS brick)
 

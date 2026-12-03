@@ -71,6 +71,10 @@ One message is sent each time the recognised gesture changes, at most one per in
 `set-interval` sets the minimum time between two telemetry messages, in seconds (a number >= 0, decimals allowed; `0` reports every change). The ack message is `interval <seconds>s`.
 
 ## How to Use in App Lab
+
+Prerequisites: sections 1 to 3 of the [main README](../../README.md) (onboarded device, VENTUNO Q board update
+installed). This example does not use the relay service of section 4.
+
 1) In App Lab open **Examples**, select **"Gesture Booth"** and click **"Copy and edit app"**; give the copy a name (its folder name is `<APP_LAB_FOLDER>` below).
 2) Copy the /IOTCONNECT-enabled python files into the app:
    ```bash
@@ -80,8 +84,15 @@ One message is sent each time the recognised gesture changes, at most one per in
    ```bash
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
    ```
-   The device credentials come from `scripts/credentials.sh` (README section 3); on the VENTUNO Q they live in `$HOME/.iotconnect`, where the script picks them up.
+   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials that
+   `credentials.sh` saved in section 3 of the main README (`/home/arduino/.iotconnect`, or `/opt/demo` if you created
+   it) into `<APP_LAB_FOLDER>/data/iotconnect`. If it reports `Missing .../iotcDeviceConfig.json`, run section 3
+   again, or point it at the folder with `--creds-from <folder>`. Delete `data/iotconnect` before exporting or
+   sharing the app.
 4) Run the app, show a gesture to the camera and verify telemetry in /IOTCONNECT.
+   The first start installs the brick's /IOTCONNECT SDK, so the board needs internet access then. In App Lab's app
+   logs, `Connected to /IOTCONNECT` confirms the link; if it does not appear, see
+   [main README section 6](../../README.md#6-run-the-app-and-confirm-telemetry).
 
 ## Notes
 - The gesture model (MediaPipe Hand-Gesture Recognition) comes with App Lab: nothing to download.

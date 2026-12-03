@@ -24,7 +24,7 @@ App Lab folder: `/home/arduino/ArduinoApps/<APP_LAB_FOLDER>`
 
 ## Additional Hardware Required
 
-This app requires a Modulino Movement sensor and a Qwiic cable to connect it to the board.
+This app requires a Modulino Movement sensor and a Qwiic cable to connect it to the board's Qwiic connector (the UNO Q and the VENTUNO Q both have one).
 
 **Modulino Movement Sensor:**
 - [Arduino Modulino Movement](https://store.arduino.cc/products/modulino-movement)
@@ -105,11 +105,18 @@ service, so the app connects through the /IOTCONNECT brick (main README, section
    cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/real-time-accelerometer/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
    ```
-   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials from
-   `/home/arduino/.iotconnect` into `<APP_LAB_FOLDER>/data/iotconnect`; `main.py` runs unchanged through the brick's
-   relay-client shim. Delete `data/iotconnect` before exporting or sharing the app.
+   The script copies the brick into the app, lists it in `app.yaml`, turns `python/iotc_relay_client.py` into a
+   shim so `main.py` runs unchanged on the brick, and copies the device credentials that `credentials.sh` saved in
+   section 3 (`/home/arduino/.iotconnect`, or `/opt/demo` if you created it) into `<APP_LAB_FOLDER>/data/iotconnect`.
+   If it reports `Missing .../iotcDeviceConfig.json`, run section 3 again, or point it at the folder with
+   `--creds-from <folder>`. Delete `data/iotconnect` before exporting or sharing the app.
    This example includes a sketch, so the board needs the `arduino:zephyr` core 1.1.0 or newer, which the board update of section 1 of the main README installs (otherwise the app fails to start with `Invalid FQBN: board arduino:zephyr:ventunoq not found`).
-2) Run the app and verify telemetry in /IOTCONNECT.
+2) If App Lab asks to download an AI model the first time you run the app, accept and wait for the download to
+   finish (see "AI models" in [main README section 7](../../README.md#7-ventuno-q-notes)).
+3) Run the app and verify telemetry in /IOTCONNECT.
+   The first start installs the brick's /IOTCONNECT SDK, so the board needs internet access then. In App Lab's app
+   logs, `Connected to /IOTCONNECT` confirms the link; if it does not appear, see
+   [main README section 6](../../README.md#6-run-the-app-and-confirm-telemetry).
 
 ## Notes
 - If the example sends telemetry only on user action, you will not see data until that action occurs.

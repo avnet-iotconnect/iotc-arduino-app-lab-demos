@@ -76,6 +76,10 @@ Two kinds of message are sent:
 `set-interval` sets the minimum time between two pose-event messages. `seconds` is a number >= 0 (`0` sends every event); the ack message is `interval <seconds>s`. A negative or non-numeric value is acknowledged as failed.
 
 ## How to Use in App Lab
+
+Prerequisites: sections 1 to 3 of the [main README](../../README.md) (onboarded device, VENTUNO Q board update
+installed). This example does not use the relay service of section 4.
+
 1) In App Lab, open **Examples**, pick **Pose Detection** and choose **Copy and edit app**. Note the folder name App Lab gives the copy (`<APP_LAB_FOLDER>` below, under `/home/arduino/ArduinoApps`).
 2) Copy the /IOTCONNECT-enabled python file into the app:
    ```bash
@@ -85,8 +89,15 @@ Two kinds of message are sent:
    ```bash
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
    ```
-   This copies the brick into the app, lists it in `app.yaml` and copies the device credentials into `<APP_LAB_FOLDER>/data/iotconnect`. The credentials come from `scripts/credentials.sh` (workshop README, section 3); on the VENTUNO Q they live in `$HOME/.iotconnect`, which the script finds on its own.
-4) Run the app from App Lab, open the web interface at `<board-ip>:7000`, play the game and verify the telemetry in /IOTCONNECT.
+   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials that
+   `credentials.sh` saved in section 3 of the main README (`/home/arduino/.iotconnect`, or `/opt/demo` if you created
+   it) into `<APP_LAB_FOLDER>/data/iotconnect`. If it reports `Missing .../iotcDeviceConfig.json`, run section 3
+   again, or point it at the folder with `--creds-from <folder>`. Delete `data/iotconnect` before exporting or
+   sharing the app.
+4) Run the app from App Lab, open the web interface at `http://<board-ip>:7000`, play the game and verify the telemetry in /IOTCONNECT.
+   The first start installs the brick's /IOTCONNECT SDK, so the board needs internet access then. In App Lab's app
+   logs, `Connected to /IOTCONNECT` confirms the link; if it does not appear, see
+   [main README section 6](../../README.md#6-run-the-app-and-confirm-telemetry).
 
 ## Live video (KVS brick)
 

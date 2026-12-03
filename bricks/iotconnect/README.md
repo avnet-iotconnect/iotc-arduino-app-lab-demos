@@ -57,12 +57,13 @@ own threads, and its logs show up in the App Lab console under `IoTConnect`.
 
 ## Add the brick to an app
 
-Prerequisite: the device is onboarded (sections 2 and 3 of the [workshop README](../../README.md)), so
-`/opt/demo` on the board holds `iotcDeviceConfig.json`, `device-cert.pem` and `device-pkey.pem`.
+Prerequisite: the device is onboarded (sections 2 and 3 of the [workshop README](../../README.md)), so the board
+holds `iotcDeviceConfig.json`, `device-cert.pem` and `device-pkey.pem` in `/opt/demo` (UNO Q) or
+`/home/arduino/.iotconnect` (VENTUNO Q, or any board without a writable `/opt/demo`).
 
 ### With the script (recommended)
 
-In the UNO Q terminal, with `<app>` being the app's folder name under `/home/arduino/ArduinoApps`:
+In the board's terminal (App Lab terminal on the UNO Q or VENTUNO Q), with `<app>` being the app's folder name under `/home/arduino/ArduinoApps`:
 
 ```bash
 bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <app>
@@ -70,7 +71,8 @@ bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <
 
 The script copies the brick into `<app>/bricks/iotconnect`, adds `- iotconnect` to `app.yaml`, and picks a mode:
 relay if the `iotc-relay` service is running, otherwise direct (it then copies the credentials into
-`<app>/data/iotconnect`). Force one with `--relay` or `--direct`. Run it again to update the brick copy: an app
+`<app>/data/iotconnect`). The VENTUNO Q has no relay service, so there it is always direct mode. `--creds-from <dir>`
+reads the credentials from another folder. Force one with `--relay` or `--direct`. Run it again to update the brick copy: an app
 already set up for direct mode stays in direct mode, otherwise the mode is chosen again from the relay service's
 state (pass the flag to be explicit).
 
@@ -93,7 +95,7 @@ into the app's environment the first time the app starts, so the board needs int
 | | `direct` | `relay` |
 | --- | --- | --- |
 | Who connects to the cloud | the app, through the SDK inside the container | the board's `iotc-relay` systemd service ([workshop section 4](../../README.md#4-set-up-iotconnect-sdk-and-relay-service)) |
-| Credentials | copied into the app (`data/iotconnect/`) | stay in `/opt/demo` on the board |
+| Credentials | copied into the app (`data/iotconnect/`) from `/opt/demo` or `~/.iotconnect` | stay in `/opt/demo` on the board |
 | Telemetry | sent as called (or per `send_interval`) | the relay keeps the last message per app and sends the combined set every 5 s (the brick re-sends the values of the last 5 s with each call, so nothing is lost) |
 | Command acks | from the handler's outcome | the relay acks "broadcast" immediately (the current relay also delivers each command twice; the brick collapses the duplicate) |
 | Timestamps on telemetry | yes | no |
@@ -199,7 +201,9 @@ assigned after construction. What changes underneath:
 | `command_callback(name, parameters)` with the raw string | same signature and string; in direct mode the cloud's parameter list is re-joined with single spaces |
 
 `bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <app> --remove` takes the brick out again: it deletes `bricks/iotconnect`, drops
-the entry from `app.yaml`, removes any copied credentials and restores the classic relay client from `/opt/demo`.
+the entry from `app.yaml`, removes any copied credentials and restores the classic relay client from `/opt/demo`. That
+client is installed by `scripts/unoq_setup.sh` (UNO Q only): on a board without it, such as the VENTUNO Q, `--remove`
+deletes the shim instead and the app cannot reach /IOTCONNECT until the brick is added again.
 
 ## Brick variables
 
