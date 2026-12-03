@@ -7,7 +7,8 @@ it with /IOTCONNECT, Avnet's robust IoT platform to run IoT-connected Arduino Ap
 > **Which board?** Everything here works on the UNO Q. The VENTUNO Q is supported through the
 > [/IOTCONNECT brick](bricks/iotconnect/README.md) only: it runs the same `app-configs/` examples plus the
 > VENTUNO Q-only examples marked `[VQ]` in the [Examples Index](#examples-index), connects on its own (direct mode) and
-> does not use the relay service of section 4. See [7. VENTUNO Q Notes](#7-ventuno-q-notes) for the differences.
+> does not use the relay service of section 4. Every example that runs on both boards has an **On the UNO Q** and an
+> **On the VENTUNO Q** setup section in its README. See [7. VENTUNO Q Notes](#7-ventuno-q-notes) for the differences.
 
 1. [Install Arduino App Lab on Host Machine](#1-install-arduino-app-lab-on-host-machine)
 2. [Clone This Repo Onto Your Board](#2-clone-this-repo-onto-your-board)
@@ -177,7 +178,7 @@ There are two ways to put an App Lab app on /IOTCONNECT:
   telemetry and command code yourself with its small API. See [bricks/iotconnect/README.md](bricks/iotconnect/README.md).
 - **Option B, the ready-made examples** below: each folder under `app-configs/` holds a `main.py` already wired to
   the cloud, plus the matching device template and dashboard. They run on the relay client of section 4 or,
-  unchanged, on the brick (step 6).
+  unchanged, on the brick (step 6). Each example README gives the exact steps for each board it runs on.
 
 ### Option A: add the /IOTCONNECT brick to an app
 
@@ -252,7 +253,7 @@ In Arduino App Lab:
    ```bash
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER>
    ```
-   Each example README shows both lines. `add_iotconnect_brick.sh <APP_LAB_FOLDER> --remove` puts the classic
+   Each example README shows both lines under **On the UNO Q**, and the brick line under **On the VENTUNO Q**. `add_iotconnect_brick.sh <APP_LAB_FOLDER> --remove` puts the classic
    relay client back (with the unchanged `main.py`; if you copied a `brick/main.py`, copy the example's `python/main.py`
    back first). Two examples also ship a `brick/main.py` written directly against the brick's API:
    [image-classification](app-configs/image-classification/brick/main.py) and
@@ -269,7 +270,7 @@ Use these /IOTCONNECT-specific guides:
 >
 >`[VQ]` = Arduino VENTUNO Q only (the example uses a brick that needs the VENTUNO Q's NPU; brick-native `python/main.py`).
 >
->`[UQ]` = Arduino UNO Q only (uses the UNO Q's LED matrix or pins). Everything else is in App Lab's `common` catalog on both boards.
+>`[UQ]` = Arduino UNO Q only (uses the UNO Q's LED matrix or pins). Everything else runs on both boards, and its README has setup steps for each.
 
 - [air-quality-monitoring](app-configs/air-quality-monitoring/README.md) `[DB]`
 - [anomaly-detection](app-configs/anomaly-detection/README.md) `[DB]`
@@ -361,7 +362,8 @@ The Arduino VENTUNO Q runs the same App Lab, so sections 1 to 3 and 5 to 6 apply
   `iotcDeviceConfig.json` to `/home/arduino/.iotconnect`, and the installer copies them from there into
   `<app>/data/iotconnect`. Delete `data/iotconnect` before exporting or sharing an app.
 - **Examples.** The `app-configs/` examples from App Lab's `common` catalog run on the VENTUNO Q with the same
-  `python/main.py` through the brick's drop-in relay-client API (section 5, step 6). The examples marked `[VQ]`
+  `python/main.py` through the brick's drop-in relay-client API (section 5, step 6); the **On the VENTUNO Q** section
+  of each example README has the commands. The examples marked `[VQ]`
   (gesture-booth, smart-mirror, edge-speech-assistant, edge-dictation-assistant, pose-detection) exist only on the
   VENTUNO Q and ship a `python/main.py` written directly against the brick API, with their own telemetry and commands.
   Those fields are part of the master template; re-import `app-configs/arduino-app-lab-template.json` (or add the

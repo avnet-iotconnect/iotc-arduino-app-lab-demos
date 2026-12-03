@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Avnet
 #
-# Adds the /IOTCONNECT brick to an Arduino App Lab app on the UNO Q (or removes it again).
+# Adds the /IOTCONNECT brick to an Arduino App Lab app on the UNO Q or VENTUNO Q (or removes it again).
 #
 # Usage: add_iotconnect_brick.sh <app> [--direct | --relay | --auto] [--creds-from <dir>]
 #        add_iotconnect_brick.sh <app> --remove

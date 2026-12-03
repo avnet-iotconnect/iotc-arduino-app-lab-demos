@@ -5,11 +5,13 @@ This is the /IOTCONNECT-enabled version of the Arduino example.
 Original Arduino README:
 - https://github.com/arduino/app-bricks-examples/blob/main/inspirational/common/mascot-jump-game/README.md
 
+**Boards:** UNO Q and VENTUNO Q, with the same `python/main.py`. Setup for each board is under [How to Use in App Lab](#how-to-use-in-app-lab).
+
 ## Overview
-This version adds an /IOTCONNECT relay client, a device template, and optional command handling so the app can publish telemetry and receive commands from /IOTCONNECT.
+This version adds /IOTCONNECT telemetry, a device template and command handling so the app can publish telemetry and receive commands from /IOTCONNECT. The same `python/main.py` connects through the relay client on the UNO Q, or through the [/IOTCONNECT brick](../../bricks/iotconnect/README.md) on either board.
 
 ## What This Adds
-- /IOTCONNECT relay client wiring
+- /IOTCONNECT wiring (relay client on the UNO Q, /IOTCONNECT brick on either board)
 - Device template for telemetry + commands
 - Optional commands (if defined below)
 - Optional debug logs for telemetry send
@@ -64,20 +66,43 @@ Import into /IOTCONNECT:
 | `restart` | `(none)` |
 
 ## How to Use in App Lab
-1) Copy the example into your App Lab workspace.
-2) Copy the /IOTCONNECT-enabled python files into the app:
-   ```bash
-   cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/mascot-jump-game/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
 
+On either board, start in App Lab: open **Examples**, pick the example and click **Copy and edit app**. Note the folder
+name App Lab gives the copy (`<APP_LAB_FOLDER>` below, under `/home/arduino/ArduinoApps`). Then follow the steps for
+your board in the App Lab terminal.
+
+### On the UNO Q
+
+Prerequisites: sections 1 to 4 of the [main README](../../README.md) (onboarded device, relay service installed).
+
+1) Copy the /IOTCONNECT-enabled python files and the relay client into the app:
+   ```bash
+   cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/mascot-jump-game/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/ && \
    cp /opt/demo/iotc_relay_client.py /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
    ```
-   **Or, with the /IOTCONNECT brick** (same telemetry and commands, no code changes; the brick replaces the relay client copy):
+   **Or, with the /IOTCONNECT brick** instead of the relay client (same `main.py`, telemetry and commands):
    ```bash
    cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/mascot-jump-game/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER>
    ```
-   Either way, `bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --remove` goes back to the classic relay client.
-3) Run the app and verify telemetry in /IOTCONNECT.
+   `bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --remove` goes back to the relay client.
+2) Run the app and verify telemetry in /IOTCONNECT.
+
+### On the VENTUNO Q
+
+Prerequisites: sections 1 to 3 of the [main README](../../README.md) (onboarded device). The VENTUNO Q has no relay
+service, so the app connects through the /IOTCONNECT brick (main README, section 7).
+
+1) Copy the /IOTCONNECT-enabled python files and add the /IOTCONNECT brick in direct mode:
+   ```bash
+   cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/mascot-jump-game/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
+   bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
+   ```
+   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials from
+   `/home/arduino/.iotconnect` into `<APP_LAB_FOLDER>/data/iotconnect`; `main.py` runs unchanged through the brick's
+   relay-client shim. Delete `data/iotconnect` before exporting or sharing the app.
+   This example includes a sketch, so the board needs the `arduino:zephyr` core 1.1.0 or newer, which the board update of section 1 of the main README installs (otherwise the app fails to start with `Invalid FQBN: board arduino:zephyr:ventunoq not found`).
+2) Run the app and verify telemetry in /IOTCONNECT.
 
 ## Notes
 - If the example sends telemetry only on user action, you will not see data until that action occurs.

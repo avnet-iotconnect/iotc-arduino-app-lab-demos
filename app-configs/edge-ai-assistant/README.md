@@ -8,14 +8,13 @@ Original Arduino README:
   a longer system prompt):
   https://github.com/arduino/app-bricks-examples/blob/main/inspirational/platform_ventunoq/edge-ai-assistant/README.md
 
-**Boards:** UNO Q and VENTUNO Q. On the VENTUNO Q use the "with the /IOTCONNECT brick" lines below (no relay service there,
-see the main README's section 7).
+**Boards:** UNO Q and VENTUNO Q, with the same `python/main.py`. Setup for each board is under [How to Use in App Lab](#how-to-use-in-app-lab).
 
 ## Overview
-This version adds an /IOTCONNECT relay client, a device template, and optional command handling so the app can publish telemetry and receive commands from /IOTCONNECT.
+This version adds /IOTCONNECT telemetry, a device template and command handling so the app can publish telemetry and receive commands from /IOTCONNECT. The same `python/main.py` connects through the relay client on the UNO Q, or through the [/IOTCONNECT brick](../../bricks/iotconnect/README.md) on either board.
 
 ## What This Adds
-- /IOTCONNECT relay client wiring
+- /IOTCONNECT wiring (relay client on the UNO Q, /IOTCONNECT brick on either board)
 - Device template for telemetry + commands
 - Optional commands (if defined below)
 - Optional debug logs for telemetry send
@@ -81,31 +80,46 @@ Each prompt produces two messages: `status` = `requested` when it is sent to the
 `ask` sends a prompt to the local model from /IOTCONNECT; the answer streams to the web UI and its preview is returned in telemetry. The parameter can be plain text (`What is an Arduino?`) or JSON (`{"prompt":"What is an Arduino?"}`).
 
 ## How to Use in App Lab
-1) Copy the example into your App Lab workspace.
-2) Copy the /IOTCONNECT-enabled python files into the app:
-   ```bash
-   cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/edge-ai-assistant/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
 
+On either board, start in App Lab: open **Examples**, pick the example and click **Copy and edit app**. Note the folder
+name App Lab gives the copy (`<APP_LAB_FOLDER>` below, under `/home/arduino/ArduinoApps`). Then follow the steps for
+your board in the App Lab terminal.
+
+### On the UNO Q
+
+Prerequisites: sections 1 to 4 of the [main README](../../README.md) (onboarded device, relay service installed).
+
+1) Copy the /IOTCONNECT-enabled python files and the relay client into the app:
+   ```bash
+   cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/edge-ai-assistant/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/ && \
    cp /opt/demo/iotc_relay_client.py /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
    ```
-   **Or, with the /IOTCONNECT brick** (same telemetry and commands, no code changes; the brick replaces the relay client copy):
+   **Or, with the /IOTCONNECT brick** instead of the relay client (same `main.py`, telemetry and commands):
    ```bash
    cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/edge-ai-assistant/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER>
    ```
-   Either way, `bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --remove` goes back to the classic relay client.
-3) Get the model onto the board, once: the `llm` brick's default is **Qwen 3.5 0.8B** (507 MB) on the UNO Q and
-   **Qwen 3-4B Instruct** (3.0 GB) on the VENTUNO Q. The first time you run the app on a board without it, App
-   Lab sees that the model is missing and asks you to download it; accept and wait (the 3 GB one takes a while).
-   To download ahead of time, or to check, open your copy of the app, select the **Large Language Model (LLM)**
-   brick in the **Bricks** section of the editor sidebar and open **AI Models**: the model's card under
-   **Suggested models** shows **Download** or **Installed**. From the board's terminal instead:
-   `arduino-app-cli model install llamacpp:Qwen3.5-0.8B-Q4_0` (UNO Q) or
-   `arduino-app-cli model install genie:qwen3_4b_instruct_2507` (VENTUNO Q).
+   `bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --remove` goes back to the relay client.
+2) Get the model onto the board, once: the default on the UNO Q is **Qwen 3.5 0.8B** (507 MB). The first time you run the app on a board without the `llm` brick's default model, App Lab sees that it is missing and asks you to download it; accept and wait. To download ahead of time, or to check, open your copy of the app, select the **Large Language Model (LLM)** brick in the **Bricks** section of the editor sidebar and open **AI Models**: the model's card under **Suggested models** shows **Download** or **Installed**. From the board's terminal instead: `arduino-app-cli model install llamacpp:Qwen3.5-0.8B-Q4_0`.
+3) Run the app and verify telemetry in /IOTCONNECT.
+
+### On the VENTUNO Q
+
+Prerequisites: sections 1 to 3 of the [main README](../../README.md) (onboarded device). The VENTUNO Q has no relay
+service, so the app connects through the /IOTCONNECT brick (main README, section 7).
+
+1) Copy the /IOTCONNECT-enabled python files and add the /IOTCONNECT brick in direct mode:
+   ```bash
+   cp /home/arduino/iotc-arduino-uno-q-workshop/app-configs/edge-ai-assistant/python/* /home/arduino/ArduinoApps/<APP_LAB_FOLDER>/python/
+   bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/add_iotconnect_brick.sh <APP_LAB_FOLDER> --direct
+   ```
+   The script copies the brick into the app, lists it in `app.yaml` and copies the device credentials from
+   `/home/arduino/.iotconnect` into `<APP_LAB_FOLDER>/data/iotconnect`; `main.py` runs unchanged through the brick's
+   relay-client shim. Delete `data/iotconnect` before exporting or sharing the app.
+2) Get the model onto the board, once: the default on the VENTUNO Q is **Qwen 3-4B Instruct** (3.0 GB, runs on the NPU; the download takes a while). The first time you run the app on a board without the `llm` brick's default model, App Lab sees that it is missing and asks you to download it; accept and wait. To download ahead of time, or to check, open your copy of the app, select the **Large Language Model (LLM)** brick in the **Bricks** section of the editor sidebar and open **AI Models**: the model's card under **Suggested models** shows **Download** or **Installed**. From the board's terminal instead: `arduino-app-cli model install genie:qwen3_4b_instruct_2507`.
 
    <img src="../../images/app-lab-ai-models.png" alt="The AI Models tab of the LLM brick on a VENTUNO Q: Qwen 3-4B Instruct installed and in use" width="800">
-
-4) Run the app and verify telemetry in /IOTCONNECT.
+3) Run the app and verify telemetry in /IOTCONNECT.
 
 ## Notes
 - The model runs entirely on the board; the first response after startup can take a while as the model loads. The
