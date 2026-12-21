@@ -11,6 +11,6 @@
     "inspected": "Screened",
     "rejected": "Flagged",
     "yield": "Not flagged",
-    "notice": "Technology demonstration with public research images from the U.S. National Library of Medicine. Not a diagnostic test.",
+    "notice": "Technology demonstration with public research images, courtesy of the National Library of Medicine. Not a diagnostic test.",
     "model_hint": "cell, Track B"
 }

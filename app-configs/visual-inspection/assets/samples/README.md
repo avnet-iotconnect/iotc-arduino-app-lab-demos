@@ -17,3 +17,6 @@ The samples only give meaningful results with a model trained on the matching pi
   networks as feature extractors toward improved malaria parasite detection in thin blood smear images.
   [PeerJ 6:e4568, 2018](https://doi.org/10.7717/peerj.4568). They are here for a workshop example, not for
   diagnosis.
+
+  Courtesy of the National Library of Medicine. The data sheet states no licence for these pictures, and this
+  repository's [MIT licence](../../../../LICENSE) does not cover them.

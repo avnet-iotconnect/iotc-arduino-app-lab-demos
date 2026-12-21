@@ -60,7 +60,7 @@ folder. What they need from you is listed here.
    ```
    The second command downloads 337 MB once. Zip the `training` and `testing` folders of each as
    `tray-pictures.zip` (about 40 MB) and `cell-pictures.zip` (about 2.5 MB), and add `SOURCE.txt` to the cell
-   zip: it names the source of the pictures. Hand the zips out on a share or a stick, so that nobody downloads 337 MB
+   zip: it names the source of the pictures and carries their credit. Hand the zips out on a share or a stick, so that nobody downloads 337 MB
    over the room's network.
 5. **Do a dry run of both tracks on one board**, start to finish, following [LAB.md](LAB.md). While you do, check
    the things this lab depends on and that only a board can show:
@@ -154,11 +154,18 @@ If time is short, run everyone on Track A and show Track B on your own board.
 
 ## About the Cell Pictures
 
-They come from the malaria single-cell image set of the U.S. National Library of Medicine. Its
+They come from the malaria single-cell image set of the U.S. National Library of Medicine (NLM). Its
 [data sheet](https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html) offers
-the set for download and states no licence. Sixteen of the pictures are in this repository as samples, and
-`cell-pictures.zip` redistributes 420 more. If you need an explicit licence for pictures you hand out, give
-attendees the tool instead of the zip, or run Track A only.
+the set for download and states no licence, and this repository's MIT licence does not cover the pictures.
+NLM's [web policy](https://www.nlm.nih.gov/web_policies.html) asks for the credit "Courtesy of the National Library
+of Medicine": the page shows it under its title for the blood-cell use case, and `SOURCE.txt` carries it, so
+keep that file in the zip. The [paper](https://doi.org/10.7717/peerj.4568) that describes the set says the
+slides were photographed at Chittagong Medical College Hospital in Bangladesh, and that the images are
+de-identified and archived at NLM under an ethics approval.
+
+Sixteen of the pictures are in this repository as samples, and `cell-pictures.zip` redistributes 420 more. If
+you need an explicit licence for pictures you hand out, give attendees the tool instead of the zip, or run
+Track A only.
 
 **How well the model does.** The first dry run used cell pictures on the black background of the source set
 and Edge Impulse's default settings (96 x 96, MobileNetV2 0.35, GMM, capacity Low). They gave a weak Track B

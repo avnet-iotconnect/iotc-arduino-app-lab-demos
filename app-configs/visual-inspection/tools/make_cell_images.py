@@ -9,6 +9,9 @@ half of them labelled parasitized, half uninfected.
 
     https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html
 
+Courtesy of the National Library of Medicine: the credit its web policy asks for. The data sheet states no
+licence for the pictures, and the MIT licence of this file covers the tool, not the pictures.
+
 This tool takes a few hundred of them and writes three folders:
 
     training/   uninfected cells, named for Edge Impulse:   "no anomaly.cell-0001.jpg"
@@ -317,7 +320,8 @@ def main():
         "Pictures in training/, testing/ and samples/ come from the malaria single-cell image set\n"
         "(NLM-Falciparum-Thin-Cell-Images) of the Lister Hill National Center for Biomedical Communications,\n"
         "U.S. National Library of Medicine:\n"
-        f"{SOURCE_PAGE}\n\n"
+        f"{SOURCE_PAGE}\n"
+        "Courtesy of the National Library of Medicine.\n\n"
         + ("Each picture was centred on a black square and resized."
            if args.background == "black" else
            "Each picture was centred on a square and resized, and the black around the cell was painted in the\n"
@@ -327,6 +331,8 @@ def main():
         + "\nThe data set is described in: Rajaraman S, Antani SK, Poostchi M, Silamut K, Hossain MA, Maude RJ, Jaeger S,\n"
         "Thoma GR. Pre-trained convolutional neural networks as feature extractors toward improved malaria parasite\n"
         "detection in thin blood smear images. PeerJ 6:e4568, 2018. https://doi.org/10.7717/peerj.4568\n"
+        "\nThe data sheet states no licence for the pictures. The MIT licence of make_cell_images.py covers the tool,\n"
+        "not the pictures.\n"
         "\nThis is a workshop example, not a diagnostic test.\n",
         encoding="utf-8",
     )
