@@ -1,0 +1,16 @@
+{
+    "order": 2,
+    "title": "Blood cell screening",
+    "item": "cell",
+    "normal": "uninfected cells",
+    "lot": "Slide",
+    "default_lot": "SLIDE-0001",
+    "pass": "NO FINDING",
+    "fail": "FLAGGED",
+    "failed": "flagged",
+    "inspected": "Screened",
+    "rejected": "Flagged",
+    "yield": "Not flagged",
+    "notice": "Technology demonstration with public research images from the U.S. National Library of Medicine. Not a diagnostic test.",
+    "model_hint": "cell, Track B"
+}

@@ -1,0 +1,16 @@
+{
+    "order": 1,
+    "title": "Kit tray inspection",
+    "item": "tray",
+    "normal": "good trays",
+    "lot": "Lot",
+    "default_lot": "LOT-0001",
+    "pass": "PASS",
+    "fail": "FAIL",
+    "failed": "rejected",
+    "inspected": "Inspected",
+    "rejected": "Rejected",
+    "yield": "Yield",
+    "notice": "Demonstration with computer-drawn pictures. Not a validated inspection method.",
+    "model_hint": "tray, Track A"
+}

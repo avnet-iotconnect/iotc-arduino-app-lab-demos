@@ -1,0 +1,104 @@
+{
+    "commands": [
+        {
+            "name": "set-threshold",
+            "parameters": [
+                "threshold"
+            ]
+        },
+        {
+            "name": "set-lot",
+            "parameters": [
+                "lot_id"
+            ]
+        },
+        {
+            "name": "inspect-sample",
+            "parameters": [
+                "sample"
+            ]
+        },
+        {
+            "name": "set-use-case",
+            "parameters": [
+                "use_case"
+            ]
+        }
+    ],
+    "example": "visual-inspection",
+    "telemetry": [
+        {
+            "name": "UnoQdemo",
+            "type": "STRING"
+        },
+        {
+            "name": "status",
+            "type": "STRING"
+        },
+        {
+            "name": "use_case",
+            "type": "STRING"
+        },
+        {
+            "name": "result",
+            "type": "STRING"
+        },
+        {
+            "name": "has_anomaly",
+            "type": "STRING"
+        },
+        {
+            "name": "lot_id",
+            "type": "STRING"
+        },
+        {
+            "name": "inspected_count",
+            "type": "INTEGER"
+        },
+        {
+            "name": "reject_count",
+            "type": "INTEGER"
+        },
+        {
+            "name": "yield_pct",
+            "type": "DECIMAL"
+        },
+        {
+            "name": "threshold",
+            "type": "DECIMAL"
+        },
+        {
+            "name": "detection_count",
+            "type": "INTEGER"
+        },
+        {
+            "name": "anomaly_max_score",
+            "type": "DECIMAL"
+        },
+        {
+            "name": "anomaly_mean_score",
+            "type": "DECIMAL"
+        },
+        {
+            "name": "processing_time_ms",
+            "type": "INTEGER"
+        },
+        {
+            "name": "input_type",
+            "type": "STRING"
+        },
+        {
+            "name": "image_name",
+            "type": "STRING"
+        },
+        {
+            "name": "detections_json",
+            "type": "STRING"
+        },
+        {
+            "name": "model_name",
+            "type": "STRING"
+        }
+    ],
+    "notes": "Visual inspection with a choice of use case (kit trays or blood cells): one pass/fail record per inspection plus the lot's running totals"
+}

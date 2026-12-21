@@ -313,6 +313,7 @@ Use these /IOTCONNECT-specific guides:
 - [video-face-detection](app-configs/video-face-detection/README.md) `[DB]` `[AH]`
 - [video-generic-object-detection](app-configs/video-generic-object-detection/README.md) `[DB]` `[AH]`
 - [video-person-classification](app-configs/video-person-classification/README.md) `[DB]` `[AH]`
+- [visual-inspection](app-configs/visual-inspection/README.md) (kit trays or blood cells; needs a model you train first, with its own [lab guide](app-configs/visual-inspection/LAB.md))
 - [weather-forecast](app-configs/weather-forecast/README.md) `[DB]`
 
 ---

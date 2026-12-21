@@ -1,0 +1,152 @@
+<!--
+SPDX-FileCopyrightText: Copyright (C) Arduino s.r.l. and/or its affiliated companies
+
+SPDX-License-Identifier: MPL-2.0
+
+Visual inspection, adapted from the Arduino "Concrete Crack Detector" example.
+style.css, libs/, fonts/ and the icons in img/ come from that example; inspection.css adds the inspection controls.
+The words for what is inspected (tray, cell, ...) come from the use case in use: app.js fills them in.
+-->
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visual inspection</title>
+    <link rel="stylesheet" type="text/css" href="style.css" />
+    <link rel="stylesheet" type="text/css" href="inspection.css" />
+    <link rel="icon" type="image/png" href="img/favicon.png" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1 id="pageTitle" class="arduino-text">Visual inspection</h1>
+        <img class="arduino-logo" src="img/RGB-Arduino-Logo_Color Inline Loop.svg" alt="Arduino Logo" />
+      </div>
+      <p id="notice" class="vi-notice"></p>
+
+      <div class="main-content">
+        <div class="upload-section">
+          <div class="controls-section-left">
+            <div class="section-header">
+              <div id="imageSelectionHeader">
+                <div id="imageTitle" class="result">Image</div>
+                <p id="imageDescription" class="description">Select a picture from the samples below or upload one</p>
+              </div>
+              <div id="resultHeader" style="display: none">
+                <div class="result">Result</div>
+                <p id="resultDescription" class="description"></p>
+              </div>
+              <button id="downloadButton" class="btn-secondary" style="display: none" title="Download the result image">
+                <img src="img/download-icon.svg" alt="Download" class="download-icon" />
+              </button>
+            </div>
+
+            <div id="imageSourceSelection" class="image-source-selection">
+              <button id="sampleImageBtn" class="source-btn active">
+                <img src="img/sample.svg" alt="" class="sample-icon" />
+                Image from sample
+              </button>
+              <button id="uploadImageBtn" class="source-btn">
+                <img src="img/upload-icon.svg" alt="" class="upload-icon" />
+                Upload Image
+              </button>
+            </div>
+
+            <div class="image-container">
+              <div id="sampleImagesGrid" class="sample-images-grid"></div>
+
+              <div id="imagePreview" class="image-preview" style="display: none">
+                <div id="uploadPlaceholder" class="upload-placeholder">
+                  <p id="dropText" class="drag-and-drop">Drag & drop a picture here, or</p>
+                  <button id="uploadButton" class="drag-and-drop-button">
+                    <img src="img/upload.svg" alt="" class="upload-icon" />
+                    Upload
+                  </button>
+                  <div>
+                    <span class="drag-and-drop-text">JPG or PNG. Large photos are scaled down before they are sent.</span>
+                  </div>
+                  <input type="file" id="imageInput" accept="image/*" style="display: none" />
+                </div>
+                <img id="uploadedImage" class="preview-image" alt="Uploaded picture" style="display: none" />
+              </div>
+
+              <div id="resultView" class="vi-result-view" style="display: none">
+                <img id="resultImage" class="preview-image" alt="Inspection result" />
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-section-right">
+            <div class="controls-section">
+              <div class="control-group vi-group">
+                <label for="useCaseSelect">Use case</label>
+                <div class="vi-row">
+                  <select id="useCaseSelect" class="vi-input" title="What the pictures show. The model in use must be trained for it."></select>
+                </div>
+                <p id="modelLine" class="vi-hint"></p>
+                <p id="modelWarning" class="vi-hint vi-warning"></p>
+              </div>
+
+              <div class="control-group vi-group">
+                <label id="lotLabel" for="lotInput">Lot</label>
+                <div class="vi-row">
+                  <input type="text" id="lotInput" class="vi-input" maxlength="32" autocomplete="off" spellcheck="false" />
+                  <button id="lotButton" class="vi-btn">New lot</button>
+                </div>
+                <div class="vi-tally">
+                  <div class="vi-stat">
+                    <span id="inspectedCount" class="vi-stat-value">0</span>
+                    <span id="inspectedLabel" class="vi-stat-label">Inspected</span>
+                  </div>
+                  <div class="vi-stat">
+                    <span id="rejectCount" class="vi-stat-value">0</span>
+                    <span id="rejectedLabel" class="vi-stat-label">Rejected</span>
+                  </div>
+                  <div class="vi-stat">
+                    <span id="yieldPct" class="vi-stat-value">-</span>
+                    <span id="yieldLabel" class="vi-stat-label">Yield</span>
+                  </div>
+                </div>
+                <p id="lastInspection" class="vi-hint"></p>
+              </div>
+
+              <div class="control-group vi-group">
+                <div class="vi-label-row">
+                  <label for="thresholdInput">Anomaly threshold</label>
+                  <img src="img/info.svg" alt="Info" class="info-btn" id="thresholdInfo" />
+                  <div class="popover" id="thresholdPopover"></div>
+                </div>
+                <div class="vi-row">
+                  <input type="number" id="thresholdInput" class="vi-input" min="0" step="0.1" value="0" />
+                  <button id="thresholdButton" class="vi-btn">Apply</button>
+                </div>
+                <p id="thresholdHint" class="vi-hint"></p>
+              </div>
+
+              <div id="verdict" class="vi-verdict" style="display: none">
+                <div id="verdictText" class="vi-verdict-text"></div>
+                <div id="verdictDetail" class="vi-verdict-detail"></div>
+              </div>
+
+              <div id="statusMessage" class="status-message"></div>
+              <div id="error-container" class="error-message" style="display: none"></div>
+            </div>
+            <div class="buttons">
+              <button id="uploadNewButton" class="btn-secondary" style="display: none">
+                <img src="img/change.svg" alt="" class="change-icon" />
+                <span id="uploadNewLabel">Change image</span>
+              </button>
+              <button id="detectButton" class="btn-primary" style="display: none">Run Inspection ▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="libs/socket.io.min.js"></script>
+    <script src="libs/arduino.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

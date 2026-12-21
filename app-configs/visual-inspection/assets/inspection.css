@@ -1,0 +1,237 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (C) 2026 Avnet
+ *
+ * Visual inspection: the controls added to the Arduino "Concrete Crack Detector" page.
+ * Loaded after that example's style.css, which styles everything else.
+ */
+
+.vi-group {
+  margin-bottom: 20px;
+}
+
+.vi-group label {
+  display: block;
+}
+
+.vi-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.vi-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.vi-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 4px 10px;
+  border: 1px solid #c9d2d2;
+  border-radius: 6px;
+  background: #fff;
+  color: #2c353a;
+  font-family: 'Open Sans', 'Segoe UI', sans-serif;
+  font-size: 14px;
+}
+
+.vi-input:focus {
+  outline: none;
+  border-color: #008184;
+  box-shadow: 0 0 0 2px rgba(0, 129, 132, 0.15);
+}
+
+.vi-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #00979d;
+  border-radius: 6px;
+  background: #fff;
+  color: #008184;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.vi-btn:hover {
+  background: rgba(0, 129, 132, 0.08);
+}
+
+.vi-tally {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.vi-stat {
+  padding: 8px 6px;
+  border-radius: 6px;
+  background: #fff;
+  text-align: center;
+}
+
+.vi-stat-value {
+  display: block;
+  color: #2c353a;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.vi-stat-label {
+  color: #5d6a6b;
+  font-size: 11px;
+  letter-spacing: 0.12px;
+}
+
+.vi-hint {
+  margin-top: 6px;
+  color: #5d6a6b;
+  font-size: 12px;
+  line-height: 160%;
+  overflow-wrap: anywhere;
+}
+
+.vi-hint:empty {
+  display: none;
+}
+
+.vi-verdict {
+  padding: 14px 12px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.vi-verdict.pass {
+  border: 1px solid #28a745;
+  background: rgba(40, 167, 69, 0.12);
+  color: #1e7e34;
+}
+
+.vi-verdict.fail {
+  border: 1px solid #dc3545;
+  background: rgba(220, 53, 69, 0.1);
+  color: #b02a37;
+}
+
+.vi-verdict-text {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  line-height: 1.2;
+}
+
+.vi-verdict-detail {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 160%;
+}
+
+.vi-result-view {
+  justify-content: center;
+  align-items: center;
+}
+
+.vi-sample-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 2px 6px;
+  background: rgba(44, 53, 58, 0.72);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vi-empty {
+  grid-column: 1 / -1;
+  padding: 40px 16px;
+  border: 1px dashed #7f8c8d;
+  border-radius: 4px;
+  background: #fff;
+  color: #5d6a6b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.vi-empty code {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 13px;
+}
+
+/* The explanation opens under its label instead of beside it: the controls column is narrow */
+.vi-label-row .popover {
+  left: 0;
+  top: 100%;
+  width: min(300px, 100%);
+  margin: 6px 0 0;
+  padding: 12px 16px;
+  font-weight: 400;
+}
+
+/* Show the whole picture in a sample thumbnail instead of cropping it to a square */
+.sample-image-item img {
+  object-fit: contain;
+  background: #dfe5e5;
+}
+
+/* The use case's notice, under the page title */
+.vi-notice {
+  margin: 0 0 16px;
+  color: #5d6a6b;
+  font-size: 13px;
+  line-height: 160%;
+}
+
+.vi-notice:empty {
+  display: none;
+}
+
+select.vi-input {
+  cursor: pointer;
+}
+
+select.vi-input:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.vi-warning {
+  color: #9a5b00;
+  font-weight: 600;
+}
+
+/* A small picture is shown at a size where its marks can be read */
+.vi-result-view .preview-image {
+  width: min(100%, 500px);
+}
+
+/* On a wide page, five smaller thumbnails per row: the samples of a use case fit without scrolling */
+@media (min-width: 1025px) {
+  .sample-images-grid {
+    grid-template-columns: repeat(auto-fill, 128px);
+    max-height: 600px;
+  }
+
+  .sample-image-item,
+  .sample-image-item img {
+    width: 128px;
+    height: 128px;
+  }
+}
+
