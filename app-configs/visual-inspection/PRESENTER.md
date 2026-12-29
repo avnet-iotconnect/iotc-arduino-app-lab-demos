@@ -26,6 +26,8 @@ folder. What they need from you is listed here.
 >   test set and the page's samples.
 >
 > Not done yet: a walk through Parts 4 to 6 on the page with the second Track B model, and all of Track A.
+> For Track A with photo-like pictures in place of the drawn ones, an untested prompt for an image generator
+> is in [tools/tray-photo-prompt.md](tools/tray-photo-prompt.md).
 >
 > **Track B was trained twice.** The first model, with Edge Impulse's default settings on cell pictures with
 > a black background, flagged 11 of the 60 parasitized test cells (18%), and a lower threshold did not rescue
