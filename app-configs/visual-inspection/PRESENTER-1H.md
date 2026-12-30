@@ -80,6 +80,7 @@ One board, start to finish, with a stopwatch. These are the things only a board 
       and whether the clone arrives already trained.
 - [ ] The sign-up page creates a user who can log in at once and sees only their own board.
 - [ ] The fleet view lists the board with its latest values, and a command sent from it arrives.
+- [ ] The pictures the guide still lacks are taken: [The Pictures of the Guide](#the-pictures-of-the-guide).
 
 ## Room and Kit
 
@@ -120,6 +121,15 @@ Either way, nobody is left without a result: every board has the ready-made mode
 **If you are behind:** cut the second `inspect-sample` of Part 3, then step 3 of Part 4, then steps 1 and 2 of
 Part 5 (show the trade-off on your own board instead).
 
+## The Fleet View
+
+The sign-up page's second page, `/fleet`, is for your screen: one row per board with its lot, its counts, its
+last verdict and the model it runs, refreshed every few seconds. A board that stops reporting shows in **Last
+seen**. The form under the table sends one command to every board: use it at the end of Part 5 to start a lot
+on all stations at once. It asks for the host key you set when you deployed the page.
+
+<img src="images/1h-12-fleet-view.png" alt="The presenter's fleet view: four tiles with 10 of 10 boards reporting, 77 inspected, 25 rejected and a yield of the room of 67.5 percent; a table with one row per board giving seat, board, device, last seen, lot, inspected, rejected, yield, last result and model; and a form that has just sent the command set-lot LOT-0004 to all 10 boards" width="800">
+
 ## Where Attendees Get Stuck
 
 - **The laptop does not join the workshop Wi-Fi, or does not open the board's page.** Phone on the workshop Wi-Fi
@@ -146,6 +156,31 @@ Part 5 (show the trade-off on your own board instead).
   attendee's laptop. The same record shows which stations have it.
 - Each attendee sees only their own board, and you see all of them: the same separation a product uses between its
   customers and its operator.
+
+## The Pictures of the Guide
+
+What the pictures of [LAB-1H.md](LAB-1H.md) show, and what is still missing:
+
+| Pictures | Where they come from |
+| --- | --- |
+| `1h-00`, `1h-06`, `1h-07` | Drawings |
+| `1h-01` (card), `1h-02` (sign-up), `1h-12` (fleet view) | The real card, sign-up page and fleet view, with made-up boards and a made-up attendee |
+| `1h-03` to `1h-05`, `1h-08` to `1h-11` (inspection page) | The app's own page and code in a browser on a PC, with a stand-in for the model. The stand-in is not an Edge Impulse model: its scores, marks and model names are examples |
+| `lab-17`, `lab-18` | Edge Impulse Studio in the dry run of the full lab, with the blood-cell project |
+
+Replace the inspection page pictures with pictures from a board once the kit-tray model is on it. Until then the
+guide says that they were made with a test model.
+
+Still to take, in the dry run:
+
+- /IOTCONNECT: a device's page with its live telemetry, and the place where a command and its parameter are
+  sent (Part 3, steps 1 and 2). The guide has no picture of /IOTCONNECT yet.
+- Edge Impulse Studio: **Clone this project** on the public project (Part 4, step 2), **Data acquisition** with
+  the tray pictures (step 3), **Dashboard** > **Keys** (step 6), and **Model testing** for the tray project in
+  place of `lab-18`.
+
+Mark new pictures the same way: a frame around each control a step names, with the step's circled number beside
+it.
 
 ## The Note to Attendees
 

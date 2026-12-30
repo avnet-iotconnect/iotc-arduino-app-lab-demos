@@ -12,17 +12,25 @@ This is the short form of the [full lab](LAB.md), which starts from a board out 
 > [!NOTE]
 > This is a demonstration of edge AI with cloud reporting. It is not a validated inspection method.
 
+<img src="images/1h-00-overview.png" alt="What you build in this hour: Edge Impulse Studio trains a model on pictures of complete trays and passes it to your UNO Q; the UNO Q judges each tray and keeps the pictures; it sends verdicts, scores, lot totals and the model name to /IOTCONNECT and takes commands from it; you work on the board's inspection page in your browser or on your phone. Below, the five parts of the hour with their minutes" width="800">
+
+A circled number in a step, such as ①, points to the mark with that number in the picture below the step.
+
 ## Your Card
 
 The card next to your board tells you what is yours:
 
-| On the card | What it is |
-| --- | --- |
-| **Board** | The board's name, such as `unoq-4f2c` |
-| **Device** | Its name in /IOTCONNECT, such as `unoq3a4f2c` |
-| **Inspection page** | The address of the page your board serves |
-| **Sign up** | The address of the workshop's sign-up page |
-| **Board code** | Six characters that tie your account to your board |
+<img src="images/1h-01-card.png" alt="A workshop card for seat 7 with five marked lines: Board unoq-4f2c (mark 1), Device unoq3a4f2c (mark 2), Inspection page http://unoq-4f2c.local:7000 (mark 3), Sign up with the address of the sign-up page (mark 4) and Board code K7MQ4T (mark 5)" width="520">
+
+| | On the card | What it is |
+| --- | --- | --- |
+| ① | **Board** | The board's name |
+| ② | **Device** | Its name in /IOTCONNECT |
+| ③ | **Inspection page** | The address of the page your board serves |
+| ④ | **Sign up** | The address of the workshop's sign-up page |
+| ⑤ | **Board code** | Six characters that tie your account to your board |
+
+The values in the pictures of this guide are examples. Yours are on your card.
 
 ## Part 1: Power Up and Sign In (5 minutes)
 
@@ -31,8 +39,15 @@ The card next to your board tells you what is yours:
 
    If your laptop cannot join it, stay on your own network and connect your phone to the workshop Wi-Fi instead.
    Use the phone for the board's page, and the laptop for everything else.
-3. Open the **Sign up** address from your card. Enter your name, your email address, a password of your choice, the
-   event code your presenter shows, and the **Board code** from your card.
+3. Open the **Sign up** address from your card. Enter your name, your email address and a password of your choice.
+   The **Event code** ① is the one your presenter shows, and the **Board code** ② is the one on your card. Select
+   **Create my login**.
+
+   The page then names your board and gives you the two addresses you need next, framed in the picture: /IOTCONNECT
+   and your board's inspection page.
+
+   <img src="images/1h-02-sign-up.png" alt="The sign-up page on a phone, twice. Left: the form with name, email, company and password filled in, the Event code field (mark 1) and the Board code field (mark 2), and the Create my login button. Right: the answer You are signed up, with the board, the device and the login, and two framed addresses: the /IOTCONNECT address to log in at and the address of the board's inspection page" width="560">
+
 4. Log in at the /IOTCONNECT address the page gives you, with that email address and password. You see one device,
    yours, and it is connected.
 
@@ -41,20 +56,37 @@ The card next to your board tells you what is yours:
 1. Open the **Inspection page** address from your card.
 
    If the name does not open, ask your presenter for the board's IP address.
-2. Read the line under **Use case**: **Model in use** names the model on your board. It was trained on pictures of
-   complete trays only.
-3. Click the sample `good 01`, then **Run Inspection**. The verdict is **PASS**.
+2. Read the line under **Use case**: **Model in use** ① names the model on your board. It was trained on pictures
+   of complete trays only.
+3. Click the sample `good 01` ②, then **Run Inspection** ③.
+
+   <img src="images/1h-03-inspection-page.png" alt="The inspection page with the 18 sample trays on the left and the controls on the right: the line Model in use: Track A, 160 x 160 input (mark 1), the selected sample good 01 (mark 2) and the Run Inspection button (mark 3)" width="800">
+
+   The verdict ① is **PASS**: the model found nothing on this tray that it has not seen on a complete one.
+
+   <img src="images/1h-04-pass.png" alt="The result of a good tray: the picture of the tray without any mark, and the green verdict box PASS with the highest anomaly score, 0 regions marked and the time (mark 1)" width="800">
+
 4. Click **Next tray** and run a few of the `defect ...` samples. Each one is a **FAIL**, with red squares on the
    defect: a missing part, a reversed syringe, a wrong-colour cap, a thread, a stain.
-5. Read a result: the verdict box gives the highest anomaly score and how many regions were marked. The totals count
-   every inspection of the lot.
+5. Read a result:
+   - The verdict box ① gives the verdict, the highest anomaly score and how many regions were marked.
+   - Red squares ② mark the regions the model flagged. Here the clamp is missing from its nest.
+   - The totals ③ count every inspection of the lot, and the line under them names the last one.
+   - **Next tray** ④ takes you back to the samples.
+
+   <img src="images/1h-05-fail.png" alt="The result of a tray without its clamp: the red verdict box FAIL with the highest anomaly score and 10 regions marked (mark 1), red squares on the empty clamp nest of the tray picture (mark 2), the totals 5 inspected, 2 rejected, 60% yield with the last inspection named under them (mark 3) and the Next tray button (mark 4)" width="800">
 
 The model was never shown a defect. It marks what it has not seen on a complete tray.
+
+The pictures of the inspection page in this guide were made with a test model. Your scores, marks and times will
+differ.
 
 ## Part 3: Follow It in /IOTCONNECT (10 minutes)
 
 Every inspection is published as it happens. The pictures stay on the board: the cloud gets the verdict, the scores,
 the lot and its totals, and the name of the model that judged.
+
+<img src="images/1h-06-cloud-record.png" alt="What leaves the board. On the board: the picture of the tray with its red marks, which stays there. An arrow, one record as it happens, leads to /IOTCONNECT: the telemetry of the device with result fail, image_name defect-missing-clamp.jpg, anomaly_max_score 8.622, detection_count 10, lot_id LOT-0001, inspected_count 5, reject_count 2, yield_pct 60.0, threshold 0.0 and model_name Track A" width="800">
 
 1. In /IOTCONNECT, open your device and look at its live telemetry. Run an inspection on the page and find the new
    record: `result`, `lot_id`, `inspected_count`, `reject_count`, `yield_pct`, `anomaly_max_score`, `image_name`,
@@ -72,22 +104,42 @@ the lot and its totals, and the name of the model that judged.
 The model on your board came from an Edge Impulse project. Now you make your own from the same pictures and put it
 on your board.
 
+<img src="images/1h-07-your-model.png" alt="How your model gets onto your board, in five steps: 1 Train: clone the project in Edge Impulse Studio and train it. 2 Copy the key from Dashboard, Keys; it starts with ei_. 3 Paste it on your board's page under Use a model you trained and select Install, or send install-model from /IOTCONNECT. 4 The board does the rest: Edge Impulse builds the model, the board downloads it and restarts the app. 5 Your model judges: Model in use names your project, and so does every record" width="800">
+
 1. Open the Edge Impulse project your presenter shares and log in, or create your Edge Impulse account.
 2. Select **Clone this project** and name your copy `Track A` followed by your initials. The copy holds the pictures:
    160 complete trays for training, and 30 complete and 52 defective trays for testing.
 3. Open **Data acquisition** and look at the training set: every picture is labelled `no anomaly`. There is no
    defective tray in it.
-4. Open **Visual Anomaly Detection**, under **Impulse design** in the menu on the left. Check that **Capacity** is
-   `High` and select **Save & train**. Wait for **Job completed (success)**.
-5. Open **Model testing** and select **Classify all**. The model now judges the test pictures, which it has never
-   seen. The `anomaly` pictures should be flagged, the `no anomaly` ones not.
+4. Open **Visual Anomaly Detection**, under **Impulse design** in the menu on the left. Check that **Capacity** ① is
+   `High` and select **Save & train** ②. Wait for **Model training complete** and **Job completed (success)** ③ in
+   the training output. The moving picture repeats: the strip under it says which step it is showing.
+
+   <img src="images/lab-17-train.gif" alt="Animation in two steps of the anomaly detection settings in Edge Impulse Studio: the settings with the Capacity selector set to High (mark 1) and the Save & train button (mark 2), then the training output ending with Model training complete and Job completed (success) (mark 3)" width="800">
+
+5. Open **Model testing** and select **Classify all** ①. The model now judges the test pictures, which it has never
+   seen. For every picture it lists the anomaly score ② and the result ③, and **Results** ④ sums it up. The `anomaly`
+   pictures should be flagged, the `no anomaly` ones not. The picture shows this page for another project, with
+   blood cells in place of trays.
+
+   <img src="images/lab-18-model-testing.png" alt="The Model testing page of Edge Impulse Studio: the Classify all button (mark 1), the Anomaly column with each picture's score (mark 2), the Result column (mark 3) and the Results panel with the accuracy and the confusion matrix (mark 4)" width="800">
+
 6. Open **Dashboard** > **Keys** and copy the project's API key. It starts with `ei_`.
-7. On your board's page, open **Use a model you trained**, paste the key and select **Install**. The page shows each
-   step: Edge Impulse builds the model for the board, the board downloads it and restarts the app. This takes a few
-   minutes, and the page loses its connection for a moment at the end.
+7. On your board's page, open **Use a model you trained** ①, paste the key ② and select **Install** ③.
+
+   <img src="images/1h-08-install-model.png" alt="The inspection page with the panel Use a model you trained open under the use case (mark 1): the API key field with a key pasted, shown as dots (mark 2), the optional Project ID field and the Install button (mark 3)" width="800">
+
+   The page shows each step ①: Edge Impulse builds the model for the board, the board downloads it and restarts the
+   app. This takes a few minutes, and the page loses its connection for a moment at the end.
+
+   <img src="images/1h-09-installing.png" alt="The same panel while the board works: the button reads Installing, and the line under it says Edge Impulse is building the model for this board, then the board downloads it (mark 1)" width="800">
 
    From /IOTCONNECT instead: send the command `install-model` with the key as its parameter.
-8. When the page is back, **Model in use** names your project. Run a good and a defective sample again.
+8. When the page is back, **Model in use** ① names your project, and the panel confirms the install ②. Run a good and
+   a defective sample again.
+
+   <img src="images/1h-10-model-installed.png" alt="The inspection page after the install: the line Model in use: Track A PT, 160 x 160 input (mark 1), and in the panel the line Model 'Track A PT' is installed and in use (mark 2)" width="800">
+
 9. Look at the telemetry in /IOTCONNECT: `model_name` is now your project's name. Every record says which model
    judged.
 
@@ -104,12 +156,17 @@ the model: the hint under the field shows its value.
 1. Run the five good samples and write down the highest score you see among them.
 2. Run a few defective samples and write down the lowest score among those. The gap between the two numbers is your
    margin.
-3. Set the threshold above that lowest defective score and select **Apply**, or send `set-threshold` from
-   /IOTCONNECT. Run that defective sample again: it now passes. A tolerant threshold lets a real defect through.
+3. Set the threshold ① above that lowest defective score and select **Apply** ②, or send `set-threshold` from
+   /IOTCONNECT. Run that defective sample again: it now passes ③. A tolerant threshold lets a real defect through.
+
+   <img src="images/1h-11-threshold.png" alt="A tray whose vial is not seated in its nest, inspected with the anomaly threshold set to 5.5 (mark 1) and applied (mark 2): the verdict box reads PASS, with a highest anomaly score of 4.95 under the threshold of 5.5 (mark 3)" width="800">
+
 4. Set the threshold back to `0`.
 
 Your presenter's screen shows every station in the room: lots, counts, yield and the model on each board. Watch what
 happens there when a new lot is started on all of them at once.
+
+<img src="images/1h-12-fleet-view.png" alt="The presenter's fleet view: four tiles with 10 of 10 boards reporting, 77 inspected, 25 rejected and a yield of the room of 67.5 percent; a table with one row per board giving seat, board, device, last seen, lot, inspected, rejected, yield, last result and model; and a form that has just sent the command set-lot LOT-0004 to all 10 boards" width="800">
 
 ## What You Built
 

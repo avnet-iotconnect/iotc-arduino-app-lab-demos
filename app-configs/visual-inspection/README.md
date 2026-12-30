@@ -53,7 +53,7 @@ The app does not know what the installed model was trained on. Each use case nee
 - `assets/samples/tray/`, `assets/samples/cells/` (the sample pictures and the wording of each use case)
 - `tools/make_tray_images.py`, `tools/make_cell_images.py` (build the training, test and sample pictures)
 - `LAB.md` (the lab guide), `PRESENTER.md` (preparation notes), `images/` (screenshots for the guide)
-- `LAB-1H.md`, `PRESENTER-1H.md` (the one-hour lab on prepared boards, and its preparation notes)
+- `LAB-1H.md`, `PRESENTER-1H.md` (the one-hour lab on prepared boards, and its preparation notes; its pictures are `images/1h-*.png`)
 - `config.json` (telemetry/command definitions)
 - `device-template.json` (per-example device template)
 
