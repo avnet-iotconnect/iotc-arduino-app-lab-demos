@@ -7,7 +7,8 @@ workshop Wi-Fi, registered in /IOTCONNECT and running the app. The [full lab](LA
 
 > [!IMPORTANT]
 > **Status, 30 December 2026:** nothing in this lab has run on a board, against /IOTCONNECT or against Edge Impulse
-> yet. The scripts and the model installer were tested on a PC against stand-ins:
+> yet. The scripts and the model installer were tested on a PC against stand-ins, and the board commands they use
+> were checked against the source of the App Lab CLI the boards run (0.15.0):
 > [scripts/workshop/README.md](../../scripts/workshop/README.md) says what was covered. The kit-tray model has never
 > been trained in Edge Impulse, and cloning a public Edge Impulse project (Part 4 of the lab) has not been tried.
 > The [dry run](#the-dry-run) settles these. Update this note after it.
@@ -23,7 +24,7 @@ workshop Wi-Fi, registered in /IOTCONNECT and running the app. The [full lab](LA
 | --- | --- | --- |
 | A browser on the workshop Wi-Fi | The laptop joins your access point | The whole lab |
 | A phone on the workshop Wi-Fi, the laptop on its own network | A phone | The whole lab: the board's page on the phone, /IOTCONNECT and Edge Impulse on the laptop. The model install is sent from /IOTCONNECT |
-| Arduino App Lab, by USB or over the workshop Wi-Fi | App Lab installed | The whole lab, plus the app's code and the brick's model list |
+| Arduino App Lab, by USB or over the workshop Wi-Fi | App Lab installed. Over Wi-Fi also the board's password, and boards prepared with `--network-mode` | The whole lab, plus the app's code and the brick's model list |
 
 Assume the second row for a managed laptop until you have seen one join your access point and open a board's page.
 
@@ -61,6 +62,8 @@ The workshop is on Wednesday 20 January 2027.
 
 One board, start to finish, with a stopwatch. These are the things only a board can show:
 
+- [ ] `board_check.sh` before anything else: the board's App Lab service answers on `127.0.0.1:8800`, the Docker
+      bridge is `172.17.0.1`, and the Concrete Crack Detector example is found.
 - [ ] `board_prep.sh` runs through and its readiness report shows no problem.
 - [ ] `provision_fleet.py` creates the entity and the device, and the device shows as connected in /IOTCONNECT.
 - [ ] After a power cycle the board joins the access point, connects, and serves the inspection page without anyone

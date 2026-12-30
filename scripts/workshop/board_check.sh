@@ -55,8 +55,14 @@ row "Listening ports" "$(ss -ltn 2> /dev/null | awk 'NR > 1 {print $4}' | grep -
 row "Default app" "$(arduino-app-cli properties get default 2> /dev/null | first_line)"
 
 section "Example and app"
-EXAMPLE="$(grep -rl --include=app.yaml -e "$BRICK" "$DATA_DIR/examples" 2> /dev/null | head -1)"
-row "Example with the brick" "${EXAMPLE:-not found under $DATA_DIR/examples}"
+EXAMPLE=""
+for dir in "$DATA_DIR/examples/inspirational/platform_unoq/anomaly-detection" "$DATA_DIR/examples/inspirational/common/anomaly-detection"; do
+  [[ -f "$dir/app.yaml" ]] && { EXAMPLE="$dir"; break; }
+done
+NOT_FOUND="not at inspirational/platform_unoq or inspirational/common, as anomaly-detection"
+row "Concrete Crack Detector" "${EXAMPLE:-$NOT_FOUND}"
+row "Other apps with the brick" "$(grep -rl --include=app.yaml -e "$BRICK" "$DATA_DIR/examples" 2> /dev/null | grep -v -F "${EXAMPLE:-none}/" | sed "s|$DATA_DIR/examples/||" | tr '\n' ' ' | cut -c1-110)"
+row "Brick's model runner" "$(grep -rh -e '--model-file' "$DATA_DIR"/assets/*/compose/arduino/visual_anomaly_detection/brick_compose.yaml 2> /dev/null | head -1 | tr -s ' ' | cut -c1-110)"
 row "Apps on the board" "$(ls "$APPS_DIR" 2> /dev/null | tr '\n' ' ')"
 if [[ -f "$APPS_DIR/$APP/app.yaml" ]]; then
   row "$APP/app.yaml bricks" "$(grep -A12 -E '^bricks:' "$APPS_DIR/$APP/app.yaml" | grep -E '^\s*-|model' | tr -s ' ' | tr '\n' ' ' | cut -c1-110)"

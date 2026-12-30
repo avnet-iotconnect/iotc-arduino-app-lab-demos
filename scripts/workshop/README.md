@@ -12,8 +12,8 @@ Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
 >   `adb`: a first run, a second run, a lost manifest, a reflashed board, a board without `/opt/demo`, a wrong
 >   password. Its REST calls are the ones the i.MX 95 onboarding portal uses against `awspoc`.
 > - `board_prep.sh` was run only against stand-ins for the board's commands. The App Lab CLI commands it uses
->   (`system set-name`, `app new --from-app`, `app brick config --model`, `properties set default`) were taken
->   from the source of App Lab CLI 0.15.0, not tried.
+>   (`system set-name`, `app new --from-app`, `app brick config --model`, `properties set default`,
+>   `app restart --force`) were checked against the source of App Lab CLI 0.15.0, not tried.
 > - `model_agent.py` and the app's side of it were tested on a PC against stand-ins for the board's App Lab
 >   service, for Edge Impulse and for the App Lab CLI: an install from the page and from the cloud command, a
 >   model that is in use, a wrong key, a project without a trained model, an app that does not start again. The
@@ -54,10 +54,17 @@ Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
    Run `bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/workshop/board_check.sh` before and after: it
    reports the board's state and changes nothing.
 
-   `board_prep.sh` names the board `unoq-XXXX` after its Wi-Fi MAC address, saves the workshop Wi-Fi, installs the relay
-   service, creates the `visual-inspection` app with the lab's files, installs the model and the model
-   installer, makes the app start with the board and starts it once. It ends with a readiness report. Run it
-   again any time.
+   `board_prep.sh` names the board `unoq-XXXX` after its Wi-Fi MAC address and makes it reachable as
+   `unoq-XXXX.local`, saves the workshop Wi-Fi, installs the relay service, creates the `visual-inspection` app
+   with the lab's files, installs the model and the model installer, makes the app start with the board and
+   starts it once. It ends with a readiness report. Run it again any time.
+
+   It asks for the board's password once, for `sudo`, so run it in a terminal you can type in: the App Lab
+   terminal, or `adb shell`.
+
+   Add `--network-mode` to switch SSH on as well, as App Lab's network mode does. Attendees who have App Lab
+   but whose USB ports are locked can then choose the board in App Lab over the workshop Wi-Fi, with the
+   board's password. Leave it out if the boards should not accept SSH logins.
 4. **Give each board its /IOTCONNECT identity.** On the PC, with the boards on USB:
    ```bash
    python scripts/workshop/provision_fleet.py list --env-file ../iotc.env

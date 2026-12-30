@@ -5,16 +5,20 @@
 # Prepares one UNO Q for a workshop. Run it ON the board (App Lab terminal, adb shell or SSH) as the board's
 # user, after the App Lab update of README section 1 and with this repository cloned (README section 2).
 #
-# Usage: board_prep.sh [--wifi <ssid> <password>] [--model <folder>] [--app <name>] [--no-start]
+# Usage: board_prep.sh [--wifi <ssid> <password>] [--model <folder>] [--app <name>] [--network-mode] [--no-start]
 #
 #   --wifi <ssid> <password>  Save the workshop access point, so the board joins it by itself in the room
 #   --model <folder>          A model folder (model.yaml + .eim, as App Lab stores it under
 #                             ~/.arduino-bricks/models) to install and put in use: the ready-made model
-#   --app <name>              Name of the app to create (default: visual-inspection)
+#   --app <name>              Name of the app to create: lower-case letters, digits and hyphens
+#                             (default: visual-inspection)
+#   --network-mode            Also switch on SSH, as App Lab's network mode does, so that App Lab on a laptop can
+#                             reach the board over Wi-Fi with the board's password
 #   --no-start                Do not start the app at the end (the first start downloads its container images)
 #
 # What it does, each step once (run it again any time):
-#   1. names the board unoq-XXXX after its Wi-Fi MAC address, so every board in the room has its own name
+#   1. names the board unoq-XXXX after its Wi-Fi MAC address, so every board in the room has its own name,
+#      and switches on the service that makes it reachable as unoq-XXXX.local
 #   2. saves the workshop Wi-Fi
 #   3. installs the /IOTCONNECT relay service (scripts/unoq_setup.sh) and makes /opt/demo writable
 #   4. creates the visual-inspection app from the Concrete Crack Detector example and copies the lab's files in
@@ -39,6 +43,7 @@ WIFI_SSID=""
 WIFI_PASS=""
 MODEL_SRC=""
 START=1
+NETWORK_MODE=0
 PROBLEMS=()
 
 usage() { sed -n '/^# Usage:/,/^# What it does/p' "${BASH_SOURCE[0]}" | sed -e '$d' -e 's/^# \{0,1\}//'; }
@@ -56,12 +61,15 @@ while [[ $# -gt 0 ]]; do
     --app)
       [[ $# -ge 2 ]] || { echo "--app needs a name" >&2; exit 2; }
       APP="$2"; shift ;;
+    --network-mode) NETWORK_MODE=1 ;;
     --no-start) START=0 ;;
     -h | --help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
   shift
 done
+# App Lab turns an app's name into its folder name: with a name of this form the two are the same.
+[[ "$APP" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "--app: use lower-case letters, digits and hyphens: $APP" >&2; exit 2; }
 APP_DIR="$APPS_DIR/$APP"
 
 command -v arduino-app-cli > /dev/null || { echo "arduino-app-cli not found: run this on the board." >&2; exit 1; }
@@ -83,8 +91,31 @@ if [[ -n "$MAC" ]]; then
   else
     problem "could not set the board name to $NAME"
   fi
+  # sudo looks the board's own name up: keep /etc/hosts in step with it.
+  if ! grep -qE "[[:space:]]$NAME([[:space:]]|\$)" /etc/hosts; then
+    if grep -qE '^127\.0\.1\.1[[:space:]]' /etc/hosts; then
+      sudo sed -i -E "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1 $NAME/" /etc/hosts
+    else
+      echo "127.0.1.1 $NAME" | sudo tee -a /etc/hosts > /dev/null
+    fi
+  fi
 else
   problem "no Wi-Fi interface found, so the board keeps the name $(cat /etc/hostname)"
+fi
+# <name>.local needs avahi, which is masked until App Lab's network mode is switched on.
+sudo systemctl unmask avahi-daemon > /dev/null 2>&1
+if sudo systemctl enable --now avahi-daemon > /dev/null 2>&1 && systemctl is-active --quiet avahi-daemon; then
+  echo "   reachable as $(cat /etc/hostname).local"
+else
+  problem "avahi-daemon is not running, so the board answers to its IP address only, not to $(cat /etc/hostname).local"
+fi
+if [[ $NETWORK_MODE -eq 1 ]]; then
+  sudo systemctl unmask ssh > /dev/null 2>&1
+  if sudo dpkg-reconfigure openssh-server > /dev/null 2>&1 && sudo systemctl enable --now ssh > /dev/null 2>&1; then
+    echo "   SSH is on: App Lab can reach the board over Wi-Fi with the board's password"
+  else
+    problem "could not switch SSH on"
+  fi
 fi
 
 # 2. The workshop access point, saved next to the network the board is on now.
@@ -121,11 +152,21 @@ step "4. App $APP"
 if [[ -f "$APP_DIR/app.yaml" ]]; then
   echo "   already at $APP_DIR"
 else
-  EXAMPLE="$(grep -rl --include=app.yaml -e "$BRICK" "$EXAMPLES_DIR" 2> /dev/null | head -1)"
+  # The Concrete Crack Detector. Only the inspirational examples are whole apps with a page: the folders next
+  # to them hold code samples of single bricks.
+  EXAMPLE=""
+  for dir in "$EXAMPLES_DIR/inspirational/platform_unoq/anomaly-detection" "$EXAMPLES_DIR/inspirational/common/anomaly-detection"; do
+    [[ -f "$dir/app.yaml" ]] && { EXAMPLE="$dir"; break; }
+  done
+  if [[ -z "$EXAMPLE" ]]; then  # under another folder name: an inspirational example with the brick and a page
+    while IFS= read -r file; do
+      if grep -q "arduino:web_ui" "$file"; then EXAMPLE="$(dirname "$file")"; break; fi
+    done < <(grep -rl --include=app.yaml -e "$BRICK" "$EXAMPLES_DIR/inspirational" 2> /dev/null | sort)
+  fi
   if [[ -z "$EXAMPLE" ]]; then
-    problem "no example with the $BRICK brick under $EXAMPLES_DIR: update the board (README section 1)"
-  elif arduino-app-cli app new "$APP" --from-app "$(dirname "$EXAMPLE")"; then
-    echo "   created from $(dirname "$EXAMPLE")"
+    problem "Concrete Crack Detector example not found under $EXAMPLES_DIR/inspirational: update the board (README section 1)"
+  elif arduino-app-cli app new "$APP" --from-app "$EXAMPLE"; then
+    echo "   created from $EXAMPLE"
   else
     problem "could not create the app $APP"
   fi
@@ -150,19 +191,28 @@ elif [[ ! -f "$MODEL_SRC/model.yaml" ]]; then
   problem "$MODEL_SRC has no model.yaml"
 else
   MODEL_ID="$(sed -n 's/^id:[[:space:]]*//p' "$MODEL_SRC/model.yaml" | head -1 | tr -d "\"'")"
-  DEST="$MODELS_DIR/custom-ei/$(basename "$MODEL_SRC")"
-  mkdir -p "$DEST" && cp -r "$MODEL_SRC"/. "$DEST"/ && chmod +x "$DEST"/*.eim 2> /dev/null
-  # model.yaml names the model's files by absolute path: point them at this board's copy.
-  SRC_PATH="$(sed -n 's/^[[:space:]]*CUSTOM_MODEL_PATH:[[:space:]]*//p' "$DEST/model.yaml" | head -1 | tr -d "\"'")"
-  if [[ -n "$SRC_PATH" && "$SRC_PATH" != "$DEST" ]]; then
-    sed -i "s|$SRC_PATH|$DEST|g" "$DEST/model.yaml"
-  fi
+  # The folder App Lab itself would use for this model, so that a later install of the same project replaces it.
+  DEST="$MODELS_DIR/custom-ei/$MODEL_ID"
   if [[ -z "$MODEL_ID" ]]; then
     problem "$MODEL_SRC/model.yaml has no id"
-  elif [[ -f "$APP_DIR/app.yaml" ]] && arduino-app-cli app brick config "$APP_DIR" "$BRICK" --model "$MODEL_ID"; then
-    echo "   $MODEL_ID installed at $DEST and in use"
+  elif ! grep -q "$BRICK" "$MODEL_SRC/model.yaml"; then
+    problem "$MODEL_SRC/model.yaml does not list the brick $BRICK: this is not a visual anomaly model"
+  elif ! { mkdir -p "$DEST" && cp -r "$MODEL_SRC"/. "$DEST"/ && chmod u+x "$DEST"/*.eim; }; then
+    problem "could not copy the model to $DEST"
   else
-    problem "model copied to $DEST, but the app could not be set to use $MODEL_ID"
+    # model.yaml names the model's files by absolute path: point them at this board's copy.
+    SRC_PATH="$(sed -n 's/^[[:space:]]*CUSTOM_MODEL_PATH:[[:space:]]*//p' "$DEST/model.yaml" | head -1 | tr -d "\"'")"
+    if [[ -n "$SRC_PATH" && "$SRC_PATH" != "$DEST" ]]; then
+      sed -i "s|$SRC_PATH|$DEST|g" "$DEST/model.yaml"
+    fi
+    EIM="$(sed -n 's/^[[:space:]]*EI_V_ANOMALY_DETECTION_MODEL:[[:space:]]*//p' "$DEST/model.yaml" | head -1 | tr -d "\"'")"
+    if [[ ! -x "$EIM" ]]; then
+      problem "model.yaml names the model file '$EIM', which is not in $DEST"
+    elif [[ -f "$APP_DIR/app.yaml" ]] && arduino-app-cli app brick config "$APP_DIR" "$BRICK" --model "$MODEL_ID"; then
+      echo "   $MODEL_ID installed at $DEST and in use"
+    else
+      problem "model copied to $DEST, but the app could not be set to use $MODEL_ID"
+    fi
   fi
 fi
 
@@ -177,6 +227,7 @@ After=network.target docker.service
 [Service]
 Type=simple
 User=$(id -un)
+Group=$(id -gn)
 Environment=AGENT_APP=$APP
 ExecStart=/usr/bin/python3 -u $DEMO_DIR/model_agent.py
 Restart=always
@@ -208,8 +259,8 @@ fi
 step "8. First start"
 if [[ $START -eq 0 ]]; then
   echo "   skipped (--no-start)"
-elif [[ -f "$APP_DIR/app.yaml" ]] && arduino-app-cli app start "$APP_DIR"; then
-  echo "   started"
+elif [[ -f "$APP_DIR/app.yaml" ]] && arduino-app-cli app restart --force "$APP_DIR"; then
+  echo "   started"  # restart also starts an app that is not running, and takes up the model chosen above
 else
   problem "the app did not start: see 'arduino-app-cli app logs $APP_DIR'"
 fi
@@ -222,7 +273,11 @@ printf '   %-22s %s\n' "IP address now" "${IP:-none}"
 printf '   %-22s %s\n' "Free on /" "$(df -h --output=avail / | tail -1 | tr -d ' ')"
 printf '   %-22s %s\n' "Relay service" "$(systemctl is-active iotc-relay 2> /dev/null || true)"
 printf '   %-22s %s\n' "Model installer" "$(systemctl is-active iotc-model-agent 2> /dev/null || true)"
-printf '   %-22s %s\n' "Inspection page" "http://$(cat /etc/hostname).local:7000${IP:+  or  http://$IP:7000}"
+if systemctl is-active --quiet avahi-daemon; then
+  printf '   %-22s %s\n' "Inspection page" "http://$(cat /etc/hostname).local:7000${IP:+  or  http://$IP:7000}"
+else
+  printf '   %-22s %s\n' "Inspection page" "${IP:+http://$IP:7000}  (no .local name: avahi-daemon is not running)"
+fi
 if [[ -f "$DEMO_DIR/iotcDeviceConfig.json" ]]; then
   printf '   %-22s %s\n' "/IOTCONNECT identity" "$(sed -n 's/.*"uid"[^"]*"\([^"]*\)".*/\1/p' "$DEMO_DIR/iotcDeviceConfig.json")"
 else

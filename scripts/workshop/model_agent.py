@@ -38,7 +38,9 @@ CLI = os.environ.get("AGENT_CLI", "arduino-app-cli")
 APPS_DIR = os.environ.get("ARDUINO_APP_CLI__APPS_DIR", os.path.expanduser("~/ArduinoApps"))
 APP = os.environ.get("AGENT_APP", "visual-inspection")
 BRICK = os.environ.get("AGENT_BRICK", "arduino:visual_anomaly_detection")
-BUILD_TIMEOUT_S = 900  # Edge Impulse builds the deployment on the first request: minutes, not seconds
+# Edge Impulse builds the deployment on the first request. The board's service waits up to 20 minutes for that
+# and then downloads; it drops the install if the one who asked gives up first.
+BUILD_TIMEOUT_S = 1800
 CLI_TIMEOUT_S = 300
 API_KEY = re.compile(r"ei_[0-9A-Za-z]{16,128}")
 
@@ -110,6 +112,10 @@ def applab_install(project_id, impulse_id, api_key):
     url = "%s/v1/models/ei/projects/%d" % (APPLAB_API, project_id)
     code, out = http_json("PUT", url, api_key, {"impulse_id": impulse_id}, timeout=BUILD_TIMEOUT_S)
     if code == 200:
+        bricks = out.get("brick_ids")
+        if isinstance(bricks, list) and BRICK not in bricks:
+            raise InstallError("Project %d is not a visual anomaly detection project, so this app cannot use its "
+                               "model. Its learning block must be Visual Anomaly Detection - FOMO-AD." % project_id)
         return out.get("id_decoded") or "ei-model-%d-%d" % (project_id, impulse_id), out.get("name") or ""
     details = str(out.get("details") or "")
     if "in use" in details:
@@ -140,7 +146,7 @@ def run_install(job, api_key, project_id, impulse_id):
     app_dir = os.path.join(APPS_DIR, APP)
     stopped = False
     try:
-        if not os.path.isfile(os.path.join(app_dir, "app.yaml")):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", APP) or not os.path.isfile(os.path.join(app_dir, "app.yaml")):
             raise InstallError("The app %s is not on this board" % APP)
         if not project_id:
             update(step="Asking Edge Impulse which project the key belongs to")
