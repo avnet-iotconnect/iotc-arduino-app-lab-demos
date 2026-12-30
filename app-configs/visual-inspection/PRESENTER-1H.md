@@ -11,6 +11,11 @@ workshop Wi-Fi, registered in /IOTCONNECT and running the app. The [full lab](LA
 > [scripts/workshop/README.md](../../scripts/workshop/README.md) says what was covered. The kit-tray model has never
 > been trained in Edge Impulse, and cloning a public Edge Impulse project (Part 4 of the lab) has not been tried.
 > The [dry run](#the-dry-run) settles these. Update this note after it.
+>
+> The lab, the scripts and this example are on the branch `claude/keen-edison-ck5fb5`, not yet on `main`. Until
+> they are merged, a board gets them with
+> `git -C /home/arduino/iotc-arduino-uno-q-workshop fetch origin claude/keen-edison-ck5fb5 && git -C /home/arduino/iotc-arduino-uno-q-workshop checkout FETCH_HEAD`
+> after the clone of section 2 of the main README.
 
 ## How Attendees Reach Their Board
 
