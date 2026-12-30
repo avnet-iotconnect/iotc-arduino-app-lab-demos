@@ -57,13 +57,20 @@ Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
    `<event><device id>` and the device `unoq<last 6 digits of the MAC>` in it, writes `iotcDeviceConfig.json` to
    `/opt/demo` and restarts the relay service. The board makes its own key and certificate: the private key
    never leaves it.
-5. **Print the cards:**
+5. **Deploy the sign-up page** with the manifest: [portal/README.md](portal/README.md). Attendees create their
+   /IOTCONNECT login there, with the event code and the board code from their card. It also serves the presenter's
+   fleet view: every board with its latest values, and a command to all of them.
+6. **Print the cards:**
    ```bash
    python scripts/workshop/provision_fleet.py cards --portal-url <sign-up page>
    ```
    One card per board: its name, device id, the address of its inspection page and its board code.
-6. **Check the fleet.** Power every board on the workshop access point and look at the device list of the event's
-   entity in /IOTCONNECT: every device must show as connected.
+7. **Check the fleet.** Power every board on the workshop access point and open the fleet view, or the device list
+   of the event's entity in /IOTCONNECT: every board must be reporting.
+
+The hour itself is in [LAB-1H.md](../../app-configs/visual-inspection/LAB-1H.md) for attendees and
+[PRESENTER-1H.md](../../app-configs/visual-inspection/PRESENTER-1H.md) for you, with the dates to work to and the
+dry-run checklist.
 
 ## The Manifest
 

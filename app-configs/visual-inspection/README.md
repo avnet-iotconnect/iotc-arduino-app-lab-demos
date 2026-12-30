@@ -8,6 +8,7 @@ adaptation of the Arduino **Concrete Crack Detector** example:
 **Boards:** UNO Q and VENTUNO Q, with the same `python/main.py`. Setup for each board is under [How to Use in App Lab](#how-to-use-in-app-lab).
 
 - **Running this as a workshop lab?** Attendees follow [LAB.md](LAB.md), step by step. The presenter prepares with [PRESENTER.md](PRESENTER.md).
+- **One hour, prepared boards, attendees with only a browser?** Attendees follow [LAB-1H.md](LAB-1H.md). The presenter prepares with [PRESENTER-1H.md](PRESENTER-1H.md) and the scripts in [scripts/workshop](../../scripts/workshop/README.md).
 - This page is the reference: what the example contains and how it works.
 
 > [!IMPORTANT]
@@ -52,6 +53,7 @@ The app does not know what the installed model was trained on. Each use case nee
 - `assets/samples/tray/`, `assets/samples/cells/` (the sample pictures and the wording of each use case)
 - `tools/make_tray_images.py`, `tools/make_cell_images.py` (build the training, test and sample pictures)
 - `LAB.md` (the lab guide), `PRESENTER.md` (preparation notes), `images/` (screenshots for the guide)
+- `LAB-1H.md`, `PRESENTER-1H.md` (the one-hour lab on prepared boards, and its preparation notes)
 - `config.json` (telemetry/command definitions)
 - `device-template.json` (per-example device template)
 

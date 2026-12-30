@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>/IOTCONNECT Edge AI lab: fleet</title>
+<style>
+ :root{--bg:#f4f6f8;--card:#fff;--line:#cfd6dd;--fg:#16202a;--dim:#5a6875;--acc:#0b6bcb;--ok:#177245;--err:#b3261e;--warn:#8a5a00}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+ .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+ .brand{font-weight:700;color:var(--dim);font-size:.9rem}
+ h1{font-size:1.4rem;margin:.2rem 0 .6rem}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+ .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+ .tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+ .tile b{display:block;font-size:1.7rem;line-height:1.2}
+ .tile span{color:var(--dim);font-size:.85rem}
+ .scroll{overflow-x:auto}
+ table{border-collapse:collapse;width:100%;min-width:820px}
+ th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+ th{color:var(--dim);font-weight:600;font-size:.85rem}
+ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+ td.seen{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+ td.model{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+ tr.stale td{color:var(--dim)}
+ tfoot td{font-weight:700;border-bottom:0}
+ .mono{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.93em}
+ .pass{color:var(--ok);font-weight:700}.fail{color:var(--err);font-weight:700}
+ .err{color:var(--err)}.ok{color:var(--ok)}.dim{color:var(--dim)}.warn{color:var(--warn)}
+ label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}
+ input,select,button{font:inherit;border-radius:8px;border:1px solid var(--line);padding:9px 10px;background:#fff;color:var(--fg)}
+ input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+ button{cursor:pointer;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+ button:disabled{background:#9fb4c9;border-color:#9fb4c9;cursor:default}
+ button.plain{background:#fff;color:var(--fg);border-color:var(--line);font-weight:400}
+ .form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+ .form .grow{flex:1;min-width:180px}.form .grow input{width:100%}
+ #cmdout{margin-top:10px;min-height:1.4em}
+ .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+</style></head><body><div class="wrap">
+<div class="brand">Avnet /IOTCONNECT</div>
+<div class="bar"><h1>Edge AI lab: fleet</h1><div><span class="dim" id="stamp"></span>
+ <button class="plain" id="forget" hidden>Forget the host key</button></div></div>
+
+<form class="card" id="keyform" hidden>
+ <div class="form">
+  <div class="grow"><label for="key">Host key</label><input id="key" type="password" autocomplete="off"></div>
+  <button type="submit">Open the fleet view</button>
+ </div>
+ <div id="keymsg" class="err" role="status" aria-live="polite" style="margin-top:8px"></div>
+</form>
+
+<div id="view" hidden>
+ <div class="tiles">
+  <div class="tile"><b id="t-online">-</b><span>boards reporting</span></div>
+  <div class="tile"><b id="t-inspected">-</b><span>inspected</span></div>
+  <div class="tile"><b id="t-rejected">-</b><span>rejected</span></div>
+  <div class="tile"><b id="t-yield">-</b><span>yield of the room</span></div>
+ </div>
+
+ <div class="card scroll">
+  <table>
+   <thead><tr><th class="n">Seat</th><th>Board</th><th>Device</th><th>Last seen</th><th>Lot</th>
+    <th class="n">Inspected</th><th class="n">Rejected</th><th class="n">Yield</th><th>Last result</th><th>Model</th></tr></thead>
+   <tbody id="rows"></tbody>
+   <tfoot><tr><td></td><td colspan="4" id="f-label">All boards</td><td class="n" id="f-inspected"></td>
+    <td class="n" id="f-rejected"></td><td class="n" id="f-yield"></td><td colspan="2"></td></tr></tfoot>
+  </table>
+ </div>
+
+ <form class="card" id="cmdform">
+  <div class="form">
+   <div><label for="cmd">Command for every board</label>
+    <select id="cmd">
+     <option value="set-lot" data-hint="Lot id, e.g. LOT-ROOM-01">set-lot: start a new lot</option>
+     <option value="set-threshold" data-hint="A number; 0 = the model's own threshold">set-threshold: change the anomaly threshold</option>
+     <option value="inspect-sample" data-hint="A sample's number or name, e.g. 3 or good-01">inspect-sample: inspect a sample</option>
+     <option value="set-use-case" data-hint="tray or cells">set-use-case: switch the use case</option>
+    </select></div>
+   <div class="grow"><label for="val">Value</label><input id="val" autocomplete="off" maxlength="200"></div>
+   <button type="submit" id="send">Send to all boards</button>
+  </div>
+  <div id="cmdout" role="status" aria-live="polite"></div>
+ </form>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STALE_S = 90;  // a board that has not reported for this long is shown dimmed
+let key = sessionStorage.getItem("fleetKey") || "";
+let timer = null;
+
+function el(tag, text, cls){ const e = document.createElement(tag); if(text !== undefined) e.textContent = text; if(cls) e.className = cls; return e; }
+function num(v){ const n = parseFloat(v); return isFinite(n) ? n : null; }
+function ago(s){
+ if(s === null || s === undefined) return "no data";
+ if(s < 90) return Math.max(0, Math.round(s)) + " s ago";
+ if(s < 5400) return Math.round(s / 60) + " min ago";
+ return Math.round(s / 3600) + " h ago";
+}
+function askKey(message){
+ clearInterval(timer); timer = null;
+ sessionStorage.removeItem("fleetKey"); key = "";
+ $("view").hidden = true; $("forget").hidden = true; $("keyform").hidden = false;
+ $("keymsg").textContent = message || ""; $("key").value = ""; $("key").focus();
+}
+async function api(path, options){
+ const r = await fetch(path, Object.assign({headers: {"x-host-key": key, "Content-Type": "application/json"}}, options || {}));
+ let j = {};
+ try{ j = await r.json(); }catch(_){}
+ if(r.status === 401){ askKey("That host key is not right."); throw new Error("key"); }
+ if(r.status === 404){ askKey(j.error || "The fleet view is switched off."); throw new Error("off"); }
+ if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+ return j;
+}
+function render(data){
+ const body = $("rows"); body.textContent = "";
+ let online = 0, inspected = 0, rejected = 0;
+ for(const b of data.boards){
+  const v = b.values || {}, tr = el("tr");
+  const fresh = b.age_s !== null && b.age_s !== undefined && b.age_s < STALE_S;
+  if(!fresh) tr.className = "stale";
+  if(fresh) online++;
+  const i = num(v.inspected_count), r = num(v.reject_count), y = num(v.yield_pct);
+  if(i !== null) inspected += i;
+  if(r !== null) rejected += r;
+  tr.append(el("td", b.seat, "n"), el("td", b.board || "", "mono"), el("td", b.duid, "mono"));
+  const seen = b.error ? el("td", b.error, "seen err") : el("td", ago(b.age_s), fresh ? "seen" : "seen warn");
+  if(b.error) seen.title = b.error;
+  tr.append(seen);
+  tr.append(el("td", v.lot_id || "", "mono"), el("td", i === null ? "" : String(i), "n"),
+   el("td", r === null ? "" : String(r), "n"), el("td", y === null ? "" : y.toFixed(1) + " %", "n"));
+  const res = String(v.result || "").toLowerCase();
+  tr.append(el("td", res ? res.toUpperCase() : "", res === "fail" ? "fail" : res === "pass" ? "pass" : ""));
+  const model = el("td", v.model_name || "", "model"); model.title = v.model_name || "";
+  tr.append(model);
+  body.append(tr);
+ }
+ const total = data.boards.length, yieldAll = inspected ? (100 * (inspected - rejected) / inspected).toFixed(1) + " %" : "-";
+ $("t-online").textContent = online + " of " + total;
+ $("t-inspected").textContent = inspected; $("t-rejected").textContent = rejected; $("t-yield").textContent = yieldAll;
+ $("f-inspected").textContent = inspected; $("f-rejected").textContent = rejected; $("f-yield").textContent = yieldAll;
+ $("stamp").textContent = "Updated " + new Date().toLocaleTimeString();
+}
+async function refresh(){
+ try{ render(await api("api/fleet")); }
+ catch(e){ if(key) $("stamp").textContent = "Update failed: " + e.message; }
+}
+function start(){
+ $("keyform").hidden = true; $("view").hidden = false; $("forget").hidden = false;
+ refresh();
+ clearInterval(timer); timer = setInterval(refresh, 5000);
+}
+
+$("keyform").onsubmit = e => {
+ e.preventDefault();
+ key = $("key").value.trim();
+ if(!key){ $("keymsg").textContent = "Enter the host key."; return; }
+ sessionStorage.setItem("fleetKey", key); $("keymsg").textContent = "";
+ start();
+};
+$("forget").onclick = () => askKey("");
+$("cmd").onchange = () => { $("val").placeholder = $("cmd").selectedOptions[0].dataset.hint || ""; };
+$("cmd").onchange();
+$("cmdform").onsubmit = async e => {
+ e.preventDefault();
+ const command = $("cmd").value, value = $("val").value.trim(), out = $("cmdout");
+ if(!value){ out.textContent = "Enter a value for " + command + "."; out.className = "err"; return; }
+ if(!confirm("Send " + command + " " + value + " to every board?")) return;
+ $("send").disabled = true; out.textContent = "Sending..."; out.className = "dim";
+ try{
+  const j = await api("api/fleet/command", {method: "POST", body: JSON.stringify({command, value})});
+  const failed = j.results.filter(r => !r.ok).map(r => (r.board || r.duid) + " (" + (r.error || "failed") + ")");
+  out.textContent = command + " " + value + ": sent to " + j.sent + " of " + j.results.length + " board(s)."
+   + (failed.length ? " Not sent: " + failed.join(", ") + "." : "");
+  out.className = failed.length ? "warn" : "ok";
+  setTimeout(refresh, 1500);
+ }catch(err){
+  out.textContent = "Not sent: " + err.message; out.className = "err";
+ }finally{ $("send").disabled = false; }
+};
+
+if(key) start(); else askKey("");
+</script>
+</div></body></html>
