@@ -23,6 +23,16 @@ Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
 > Prepare one board from start to finish, and see it online in /IOTCONNECT after a power cycle, before you
 > prepare the rest. Then update this note.
 
+## The Files
+
+| File | Where it runs | What it does |
+| --- | --- | --- |
+| `board_prep.sh` | On each board | Names the board, saves the workshop Wi-Fi, installs the relay service and the model installer, creates the app and makes it start with the board |
+| `board_check.sh` | On a board | Reports what the board holds that the preparation depends on. Changes nothing |
+| `provision_fleet.py` | On your PC, boards on USB | Creates each board's entity and device in /IOTCONNECT, keeps the manifest, prints the cards |
+| `model_agent.py` | On each board, as a service | Installs an Edge Impulse model from a project API key, for attendees without App Lab |
+| `portal/` | In AWS | The sign-up page for attendees and the fleet view for you |
+
 ## What You Need
 
 - A PC with Python 3.8 or later and `adb` (Android platform-tools), and the boards on USB.
@@ -41,7 +51,10 @@ Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
    bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/workshop/board_prep.sh \
      --wifi "<workshop SSID>" "<password>" --model /home/arduino/workshop-model
    ```
-   It names the board `unoq-XXXX` after its Wi-Fi MAC address, saves the workshop Wi-Fi, installs the relay
+   Run `bash /home/arduino/iotc-arduino-uno-q-workshop/scripts/workshop/board_check.sh` before and after: it
+   reports the board's state and changes nothing.
+
+   `board_prep.sh` names the board `unoq-XXXX` after its Wi-Fi MAC address, saves the workshop Wi-Fi, installs the relay
    service, creates the `visual-inspection` app with the lab's files, installs the model and the model
    installer, makes the app start with the board and starts it once. It ends with a readiness report. Run it
    again any time.
