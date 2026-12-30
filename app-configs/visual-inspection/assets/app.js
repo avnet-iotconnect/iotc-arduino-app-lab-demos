@@ -47,6 +47,7 @@ ui.on_message('state', applyState);
 ui.on_message('detection_result', handleDetectionResult);
 ui.on_message('detection_error', handleDetectionError);
 ui.on_message('setting_error', handleSettingError);
+ui.on_message('model_install', applyInstaller);
 
 initializeElements();
 applyWording();
@@ -119,6 +120,11 @@ function initializeElements() {
   el('thresholdButton').addEventListener('click', applyThreshold);
   el('thresholdInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') applyThreshold();
+  });
+
+  el('installButton').addEventListener('click', installModel);
+  el('installKey').addEventListener('keydown', e => {
+    if (e.key === 'Enter') installModel();
   });
 
   const popover = el('thresholdPopover');
@@ -487,6 +493,8 @@ function applyState(state) {
     ? `Check the model: its name does not mention ${hints.map((h) => `"${h}"`).join(' or ')}. A model trained on other pictures gives results that mean nothing here.`
     : '';
 
+  applyInstaller(state.installer);
+
   lotId = state.lot_id || '';
   if (document.activeElement !== el('lotInput')) {
     el('lotInput').value = lotId;
@@ -565,6 +573,46 @@ function applyThreshold() {
 
 function handleSettingError(data) {
   showStatus((data && data.error) || 'The setting was not applied', 'error');
+}
+
+// ---- A model of your own: the board installs it from an Edge Impulse project API key ----
+// Only boards with the model installer (scripts/workshop/model_agent.py) offer this.
+
+function applyInstaller(installer) {
+  const panel = el('installerPanel');
+  const available = !!(installer && installer.available);
+  show(panel, available, 'block');
+  if (!available) return;
+
+  const working = installer.state === 'working';
+  const failed = installer.state === 'failed';
+  el('installButton').disabled = working;
+  el('installButton').textContent = working ? 'Installing...' : 'Install';
+  const status = el('installStatus');
+  status.textContent = working ? `${installer.step || 'Working'}...` : installer.message || '';
+  status.classList.toggle('vi-warning', failed);
+  if (working || failed) panel.open = true;
+  if (installer.state === 'done') el('installKey').value = ''; // the key has done its work
+}
+
+function installModel() {
+  const key = el('installKey').value.trim();
+  const project = el('installProject').value.trim();
+  const status = el('installStatus');
+  if (!/^ei_\w+$/.test(key)) {
+    status.textContent = 'Paste the API key of your Edge Impulse project: it starts with ei_.';
+    status.classList.add('vi-warning');
+    return;
+  }
+  if (project && !/^\d+$/.test(project)) {
+    status.textContent = 'The project ID is a number. Leave it empty to let the board look it up.';
+    status.classList.add('vi-warning');
+    return;
+  }
+  status.classList.remove('vi-warning');
+  status.textContent = 'Asking the board...';
+  el('installButton').disabled = true;
+  ui.send_message('install_model', { api_key: key, project_id: project });
 }
 
 // ---- Status line ----

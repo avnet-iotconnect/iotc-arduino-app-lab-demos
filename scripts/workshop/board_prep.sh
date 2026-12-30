@@ -19,8 +19,9 @@
 #   3. installs the /IOTCONNECT relay service (scripts/unoq_setup.sh) and makes /opt/demo writable
 #   4. creates the visual-inspection app from the Concrete Crack Detector example and copies the lab's files in
 #   5. installs the ready-made model and selects it for the app
-#   6. makes the app the board's default app: it starts by itself when the board boots
-#   7. starts the app once, and prints a readiness report
+#   6. installs the model installer (model_agent.py), so a model can be put in use without App Lab
+#   7. makes the app the board's default app: it starts by itself when the board boots
+#   8. starts the app once, and prints a readiness report
 #
 # It does NOT give the board an /IOTCONNECT identity: scripts/workshop/provision_fleet.py does that from the PC.
 set -uo pipefail
@@ -131,7 +132,7 @@ else
 fi
 if [[ -f "$APP_DIR/app.yaml" ]]; then
   mkdir -p "$APP_DIR/python" "$APP_DIR/assets"
-  cp "$LAB_DIR"/python/* "$APP_DIR/python/" && cp -r "$LAB_DIR"/assets/* "$APP_DIR/assets/" \
+  cp "$LAB_DIR"/python/*.py "$APP_DIR/python/" && cp -r "$LAB_DIR"/assets/* "$APP_DIR/assets/" \
     && echo "   lab files copied" || problem "could not copy the lab files into $APP_DIR"
   if [[ -f "$DEMO_DIR/iotc_relay_client.py" ]]; then
     cp "$DEMO_DIR/iotc_relay_client.py" "$APP_DIR/python/"
@@ -165,16 +166,46 @@ else
   fi
 fi
 
-# 6. Start with the board: an attendee without App Lab only needs to power it.
-step "6. Default app"
+# 6. The model installer: a service on the board that the app asks to install an Edge Impulse model.
+step "6. Model installer"
+AGENT_UNIT="/etc/systemd/system/iotc-model-agent.service"
+if cp "$SCRIPT_DIR/model_agent.py" "$DEMO_DIR/model_agent.py" && sudo tee "$AGENT_UNIT" > /dev/null << UNIT
+[Unit]
+Description=/IOTCONNECT workshop model installer
+After=network.target docker.service
+
+[Service]
+Type=simple
+User=$(id -un)
+Environment=AGENT_APP=$APP
+ExecStart=/usr/bin/python3 -u $DEMO_DIR/model_agent.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+then
+  sudo systemctl daemon-reload && sudo systemctl enable iotc-model-agent > /dev/null 2>&1
+  if sudo systemctl restart iotc-model-agent; then
+    echo "   installed: the app's page offers 'Use a model you trained'"
+  else
+    problem "the model installer service did not start: see 'journalctl -u iotc-model-agent'"
+  fi
+else
+  problem "could not install the model installer"
+fi
+
+# 7. Start with the board: an attendee without App Lab only needs to power it.
+step "7. Default app"
 if [[ -f "$APP_DIR/app.yaml" ]] && arduino-app-cli properties set default "$APP_DIR"; then
   echo "   $APP starts when the board boots"
 else
   problem "could not make $APP the default app"
 fi
 
-# 7. The first start downloads the container images and installs the Python packages: do it now, not in the room.
-step "7. First start"
+# 8. The first start downloads the container images and installs the Python packages: do it now, not in the room.
+step "8. First start"
 if [[ $START -eq 0 ]]; then
   echo "   skipped (--no-start)"
 elif [[ -f "$APP_DIR/app.yaml" ]] && arduino-app-cli app start "$APP_DIR"; then
@@ -190,6 +221,7 @@ printf '   %-22s %s\n' "Wi-Fi MAC" "${MAC:-unknown}"
 printf '   %-22s %s\n' "IP address now" "${IP:-none}"
 printf '   %-22s %s\n' "Free on /" "$(df -h --output=avail / | tail -1 | tr -d ' ')"
 printf '   %-22s %s\n' "Relay service" "$(systemctl is-active iotc-relay 2> /dev/null || true)"
+printf '   %-22s %s\n' "Model installer" "$(systemctl is-active iotc-model-agent 2> /dev/null || true)"
 printf '   %-22s %s\n' "Inspection page" "http://$(cat /etc/hostname).local:7000${IP:+  or  http://$IP:7000}"
 if [[ -f "$DEMO_DIR/iotcDeviceConfig.json" ]]; then
   printf '   %-22s %s\n' "/IOTCONNECT identity" "$(sed -n 's/.*"uid"[^"]*"\([^"]*\)".*/\1/p' "$DEMO_DIR/iotcDeviceConfig.json")"

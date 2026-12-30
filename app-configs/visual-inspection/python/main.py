@@ -14,6 +14,8 @@ import json
 import re
 import threading
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -43,6 +45,15 @@ APP_DIR = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = APP_DIR / "assets" / "samples"
 SAMPLE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 CHOICE_FILE = APP_DIR / "data" / "use_case"  # remembers the use case across restarts
+
+# ---- Model installer (boards prepared for a workshop) ----
+# scripts/workshop/model_agent.py runs on the board itself and installs a model from an Edge Impulse project API
+# key, so that a model can be put in use without App Lab. A board without it simply does not offer this.
+MODEL_AGENT_URL = "http://172.17.0.1:8898"
+MODEL_AGENT_POLL_S = 2
+MODEL_JOB_FILE = APP_DIR / "data" / "model_job"  # the last install whose outcome was reported to the cloud
+REPORT_ATTEMPTS = 5  # right after a start the relay may not be connected yet
+REPORT_RETRY_S = 3
 
 # ---- Use cases ----
 # Every folder of assets/samples that holds a usecase.json is a use case: the folder name is its id, the pictures
@@ -145,6 +156,8 @@ _inspected = 0
 _rejected = 0
 _last = None  # summary of the last inspection of this lot
 _announced = False
+_install = None  # the model installer's last status; None on a board without the installer
+_follow_lock = threading.Lock()  # one thread follows an install
 
 print(f"Use cases: {', '.join(_cases)}; starting with '{_start_case}'")
 
@@ -202,7 +215,22 @@ def ui_state():
     state["wording"] = case["wording"]
     state["samples"] = list_samples(case)
     state["samples_url"] = case["url"]
+    state["installer"] = installer_view()
     return state
+
+
+def installer_view():
+    """What the page shows of the model installer."""
+    with _lock:
+        status = dict(_install) if _install is not None else None
+    if status is None:
+        return {"available": False}
+    return {
+        "available": True,
+        "state": status.get("state") or "idle",
+        "step": status.get("step") or "",
+        "message": status.get("message") or "",
+    }
 
 
 def send_telemetry(status, extra=None):
@@ -273,6 +301,117 @@ def learn_model(attempts):
             return
         if attempt + 1 < attempts:
             time.sleep(MODEL_INFO_RETRY_S)
+
+
+# ---- A model of your own, without App Lab ----
+
+def agent_call(path, body=None, timeout=5):
+    """Asks the model installer on the board. Returns (HTTP status, reply), or None when it does not answer."""
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    request = urllib.request.Request(MODEL_AGENT_URL + path, data=data, method="POST" if data else "GET")
+    if data:
+        request.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            code, raw = response.status, response.read()
+    except urllib.error.HTTPError as e:
+        code, raw = e.code, e.read()
+    except OSError:
+        return None
+    try:
+        reply = json.loads(raw or b"{}")
+    except ValueError:
+        reply = {}
+    return code, reply if isinstance(reply, dict) else {}
+
+
+def note_install(status):
+    """Keeps the installer's status and shows a change on the page."""
+    global _install
+    with _lock:
+        changed, _install = status != _install, status
+    if changed:
+        ui.send_message("model_install", installer_view())
+
+
+def read_text(path):
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def follow_install():
+    """Follows the installer until its job has ended, then reports the outcome to the cloud, once.
+
+    A successful install ends with the installer restarting this app, so its outcome is usually reported by the
+    app's next start. The job number kept in data/model_job tells whether it has been reported.
+    """
+    if not _follow_lock.acquire(blocking=False):
+        return
+    try:
+        while True:
+            answer = agent_call("/status")
+            if answer is None or answer[0] != 200:
+                return  # this board has no installer
+            status = answer[1]
+            note_install(status)
+            if status.get("state") != "working":
+                break
+            time.sleep(MODEL_AGENT_POLL_S)
+
+        job = str(status.get("job") or "")
+        if status.get("state") not in ("done", "failed") or not job or job == read_text(MODEL_JOB_FILE):
+            return
+        try:
+            MODEL_JOB_FILE.parent.mkdir(parents=True, exist_ok=True)
+            MODEL_JOB_FILE.write_text(job + "\n", encoding="utf-8")
+        except OSError as e:
+            print(f"Model install {job} not noted ({e}): it may be reported again after a restart")
+        if status["state"] == "done":
+            learn_model(MODEL_INFO_ATTEMPTS)  # the record names the new model
+            report, extra = "model", None
+        else:
+            print(f"Model install failed: {status.get('message')}")
+            report, extra = "error", {"input_type": "model"}
+        for attempt in range(REPORT_ATTEMPTS):
+            if send_telemetry(report, extra):
+                break
+            if attempt + 1 < REPORT_ATTEMPTS:
+                time.sleep(REPORT_RETRY_S)
+    finally:
+        _follow_lock.release()
+
+
+def install_model(api_key, project_id=""):
+    """Hands an Edge Impulse project API key to the installer on the board. The key is neither kept nor printed."""
+    api_key = str(api_key or "").strip()
+    project_id = str(project_id or "").strip()
+    if not api_key:
+        raise InspectionError("No Edge Impulse API key given")
+    if project_id and not project_id.isdigit():
+        raise InspectionError("The project id is a number")
+    body = {"api_key": api_key}
+    if project_id:
+        body["project_id"] = int(project_id)
+    answer = agent_call("/install", body, timeout=10)
+    if answer is None:
+        raise InspectionError("This board has no model installer: install the model from App Lab")
+    code, reply = answer
+    if code != 202:
+        raise InspectionError(clean_text(reply.get("error") or f"The installer refused the request (HTTP {code})", 300))
+    print("Model install started")
+    note_install(reply)
+    send_telemetry("installing")
+    threading.Thread(target=follow_install, daemon=True).start()
+
+
+def split_install_argument(text):
+    """The API key and, if given, the project id from the parameter of the install-model command, in any order."""
+    parts = [part for part in re.split(r"[\s,;]+", str(text or "")) if part]
+    api_key = next((part for part in parts if part.startswith("ei_")), "")
+    project_id = next((part for part in parts if part.isdigit()), "")
+    return api_key, project_id
 
 
 # ---- Inspection ----
@@ -494,10 +633,15 @@ def command_handled(command):
             _last_command[1] = time.monotonic()
 
 
+def loggable(command_name, parameters):
+    """The parameters as the log may show them: the one of install-model is an API key."""
+    return "(not shown)" if command_name == "install-model" else parameters
+
+
 def on_relay_command(command_name, parameters):
     command = (command_name, repr(parameters))
     if is_repeat(command):
-        print(f"IOTCONNECT command delivered twice, second copy ignored: {command_name} {parameters}")
+        print(f"IOTCONNECT command delivered twice, second copy ignored: {command_name} {loggable(command_name, parameters)}")
         return
     try:
         handle_relay_command(command_name, parameters)
@@ -506,7 +650,7 @@ def on_relay_command(command_name, parameters):
 
 
 def handle_relay_command(command_name, parameters):
-    print(f"IOTCONNECT command: {command_name} {parameters}")
+    print(f"IOTCONNECT command: {command_name} {loggable(command_name, parameters)}")
     try:
         if command_name == "set-threshold":
             set_threshold(command_arg(parameters, "threshold"))
@@ -522,6 +666,8 @@ def handle_relay_command(command_name, parameters):
                 report_failure("IOTCONNECT inspect-sample", e, {"input_type": "cloud", "image_name": reference[:MAX_IMAGE_NAME_LEN]})
                 return
             publish_state("ok", telemetry)
+        elif command_name == "install-model":
+            install_model(*split_install_argument(command_arg(parameters, "api_key")))
         else:
             print(f"IOTCONNECT command ignored: {command_name}")
     except InspectionError as e:
@@ -591,12 +737,22 @@ def setting_handler(apply, key):
     return handler
 
 
+def on_install_model(client_id, data):
+    data = parse_data(data)
+    try:
+        install_model(data.get("api_key"), data.get("project_id"))
+    except InspectionError as e:
+        ui.send_message("model_install", {"available": True, "state": "failed", "step": "", "message": str(e)})
+
+
 ui.on_message("get_state", on_get_state)
 ui.on_message("detect_anomalies", on_detect_anomalies)
 ui.on_message("set_threshold", setting_handler(set_threshold, "threshold"))
 ui.on_message("set_lot", setting_handler(start_lot, "lot_id"))
 ui.on_message("set_use_case", setting_handler(set_use_case, "use_case"))
+ui.on_message("install_model", on_install_model)
 
 threading.Thread(target=learn_model, args=(MODEL_INFO_ATTEMPTS,), daemon=True).start()
+threading.Thread(target=follow_install, daemon=True).start()  # is there an installer, and an install to report?
 
 App.run()

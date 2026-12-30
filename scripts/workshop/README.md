@@ -3,7 +3,8 @@
 For the person who prepares a room of UNO Q boards before a workshop, so that attendees start with a board that is
 updated, named, on the workshop Wi-Fi, onboarded to /IOTCONNECT and running the
 [visual-inspection](../../app-configs/visual-inspection/README.md) app by itself. An attendee then needs a
-browser, not Arduino App Lab.
+browser, not Arduino App Lab. That includes a model the attendee trained: the board installs it from the
+Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
 
 > [!IMPORTANT]
 > **Status, December 2026:** neither script has run on a board or against /IOTCONNECT yet.
@@ -13,6 +14,11 @@ browser, not Arduino App Lab.
 > - `board_prep.sh` was run only against stand-ins for the board's commands. The App Lab CLI commands it uses
 >   (`system set-name`, `app new --from-app`, `app brick config --model`, `properties set default`) were taken
 >   from the source of App Lab CLI 0.15.0, not tried.
+> - `model_agent.py` and the app's side of it were tested on a PC against stand-ins for the board's App Lab
+>   service, for Edge Impulse and for the App Lab CLI: an install from the page and from the cloud command, a
+>   model that is in use, a wrong key, a project without a trained model, an app that does not start again. The
+>   request to the board's App Lab service is the one in the source of App Lab CLI 0.15.0. Looking up the
+>   project from the key uses Edge Impulse's project list, which was not tried either.
 >
 > Prepare one board from start to finish, and see it online in /IOTCONNECT after a power cycle, before you
 > prepare the rest. Then update this note.
@@ -36,8 +42,9 @@ browser, not Arduino App Lab.
      --wifi "<workshop SSID>" "<password>" --model /home/arduino/workshop-model
    ```
    It names the board `unoq-XXXX` after its Wi-Fi MAC address, saves the workshop Wi-Fi, installs the relay
-   service, creates the `visual-inspection` app with the lab's files, installs the model, makes the app start
-   with the board and starts it once. It ends with a readiness report. Run it again any time.
+   service, creates the `visual-inspection` app with the lab's files, installs the model and the model
+   installer, makes the app start with the board and starts it once. It ends with a readiness report. Run it
+   again any time.
 4. **Give each board its /IOTCONNECT identity.** On the PC, with the boards on USB:
    ```bash
    python scripts/workshop/provision_fleet.py list --env-file ../iotc.env
@@ -67,6 +74,21 @@ board codes. Do not commit it.
 
 A board that was reflashed after it was provisioned has lost its certificate. The script then stops for that
 board and asks you to delete its device in /IOTCONNECT first.
+
+## The Model Installer
+
+`board_prep.sh` installs `model_agent.py` as the service `iotc-model-agent`. It runs on the board itself, next to
+the relay service, and listens on the Docker bridge address only (`172.17.0.1:8898`): the app can reach it, the
+Wi-Fi network cannot. When the app hands it an Edge Impulse project API key, it has the board's App Lab service
+build, download and install that project's model, selects the model for the app's brick, and stops and starts
+the app. What the attendee does is in
+[Install a Model without App Lab](../../app-configs/visual-inspection/README.md#install-a-model-without-app-lab).
+
+`journalctl -u iotc-model-agent` shows each step of an install. The key is not in it.
+
+In the dry run, check two things this depends on: that the board's App Lab service answers on
+`127.0.0.1:8800` (`curl -s http://127.0.0.1:8800/v1/version` on the board), and how long an install takes from
+**Install** to the page coming back, the first time (Edge Impulse builds the model) and the second.
 
 ## The Ready-Made Model
 

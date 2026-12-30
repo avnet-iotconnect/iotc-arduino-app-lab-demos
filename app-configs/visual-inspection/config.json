@@ -23,6 +23,12 @@
             "parameters": [
                 "use_case"
             ]
+        },
+        {
+            "name": "install-model",
+            "parameters": [
+                "api_key"
+            ]
         }
     ],
     "example": "visual-inspection",

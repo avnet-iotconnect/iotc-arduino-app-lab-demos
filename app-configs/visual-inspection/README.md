@@ -26,6 +26,7 @@ The app turns that into an inspection station:
 - The web page shows the marked-up picture, the verdict and the lot's inspected, rejected and yield figures.
 - Every inspection is published to /IOTCONNECT with the lot's running totals and the name of the model that judged.
 - /IOTCONNECT can start a new lot, change the threshold, ask for an inspection and switch the use case.
+- On a board prepared for a workshop, the page and /IOTCONNECT can also put a model you trained in use, without Arduino App Lab: see [Install a Model without App Lab](#install-a-model-without-app-lab).
 
 The pictures stay on the board. Only the verdict, the scores and the position of the flagged regions go to the cloud.
 
@@ -116,7 +117,7 @@ In every setting a hand-picked threshold did better than the suggested one, whic
 2. The project must be an image project with a **visual anomaly detection** learning block, which is the type App Lab offers for this brick. Check that your Edge Impulse plan includes that block.
 3. Upload `training/` to the training set and `testing/` to the test set, letting Edge Impulse take the label from the file name (**Infer from filename**). Answer **No** when Edge Impulse asks whether you are building an object detection project. In the test set every picture must be labelled exactly `no anomaly` or `anomaly`, as [Edge Impulse describes](https://docs.edgeimpulse.com/studio/projects/learning-blocks/blocks/visual-anomaly-detection-fomo-ad).
 4. Build the impulse as the lab does: an image size of 160 x 160, the **Image** processing block and the **Visual Anomaly Detection - FOMO-AD** learning block, with **Capacity** set to `High`. Train, then use **Model testing** to check the result and to choose the threshold. The installed model uses it.
-5. Back in the brick's **AI models** tab, download your project's model. App Lab then puts it in use: the round button at the start of its row is the filled one.
+5. Back in the brick's **AI models** tab, download your project's model. App Lab then puts it in use: the round button at the start of its row is the filled one. Without App Lab, see [Install a Model without App Lab](#install-a-model-without-app-lab).
 
 Name the project after its track, `Track A` or `Track B`, or give it a name that contains `tray` or `cell`, so the page can tell whether the model fits the use case.
 
@@ -125,6 +126,29 @@ Name the project after its track, `Track A` or `Track B`, or give it a name that
 - **Photograph normal items** for the training set. Edge Impulse's guidance is to keep the background consistent and to include every orientation you expect to see at inspection time. In practice that means a fixed camera position, fixed lighting, and the item filling most of the frame. Between shots, vary what normally varies. A hundred or more photos is a reasonable starting point, not a rule.
 - **Photograph defective items** for the test set only. Choose defects that are easy to see: hairline defects are likely to be too fine for the model on the UNO Q.
 - **Keep a few photos aside** as the app's samples, some normal and some defective, not used for training.
+
+## Install a Model without App Lab
+
+A board prepared with [scripts/workshop/board_prep.sh](../../scripts/workshop/README.md) runs a small service, the model installer, next to the app. With it, a model trained in Edge Impulse Studio is put in use from a browser:
+
+1. In Edge Impulse Studio, open **Dashboard** > **Keys** and copy the project's API key. It starts with `ei_`.
+2. On the app's page, open **Use a model you trained** under the use case, paste the key and select **Install**. Or send the /IOTCONNECT command `install-model` with the key as its parameter.
+3. The board asks Edge Impulse which project the key belongs to, has Edge Impulse build the model for the board, downloads it, selects it for the app and restarts the app. The page shows each step. This takes a few minutes, most of it the build.
+4. The page comes back with the new model under **Model in use**, and /IOTCONNECT gets a record with `status` = `model` and the new `model_name`.
+
+Give the project id as well (the number in the address of the project in Edge Impulse Studio) if the board cannot find the project from the key: the second field on the page, or `install-model` with `<project id> <key>`.
+
+The project does not need its **Target** set to the board, and no Arduino account is involved: the board builds for itself. The model lands where App Lab keeps the models it installs, so App Lab lists it too.
+
+About the key:
+
+- From the page, the key goes from your browser to the board over the local network, and from the board to Edge Impulse. The board does not store it and does not write it to its logs.
+- With the `install-model` command, the key also passes through /IOTCONNECT, which keeps it in the device's command history, and through the relay service, which prints the commands it receives to the board's journal. Use a key of a project made for the lab, and delete the key in Edge Impulse Studio afterwards.
+
+A board without the installer does not show **Use a model you trained**, and answers `install-model` with a `status` = `error` record.
+
+> [!IMPORTANT]
+> This path was tested on a PC against stand-ins for the board's App Lab service and for Edge Impulse, not yet on a board. It relies on the endpoint App Lab itself uses to install a model, `PUT /v1/models/ei/projects/<id>` of the App Lab CLI 0.15.0 service.
 
 ## Add Your Own Use Case
 
@@ -159,7 +183,7 @@ Quickstart: use the shared master template at `app-configs/arduino-app-lab-templ
 - Template name: `arduino`
 
 > [!NOTE]
-> A master template imported before this example was added lacks its 10 new fields (`result`, `use_case`, `lot_id`, `inspected_count`, `reject_count`, `yield_pct`, `anomaly_max_score`, `anomaly_mean_score`, `image_name`, `model_name`) and 3 new commands (`set-lot`, `inspect-sample`, `set-use-case`). Add them to the template in /IOTCONNECT, or use the per-example template below.
+> A master template imported before this example was added lacks its 10 new fields (`result`, `use_case`, `lot_id`, `inspected_count`, `reject_count`, `yield_pct`, `anomaly_max_score`, `anomaly_mean_score`, `image_name`, `model_name`) and 4 new commands (`set-lot`, `inspect-sample`, `set-use-case`, `install-model`). Add them to the template in /IOTCONNECT, or use the per-example template below.
 
 Optional: `device-template.json` in this folder is a per-example template containing only this app's fields. Import it and bind a separate device to it if you prefer one template per example.
 - Template code: `UnoQVI`
@@ -167,12 +191,12 @@ Optional: `device-template.json` in this folder is a per-example template contai
 
 ## Telemetry Fields
 
-One record is sent for every inspection, and one when the lot, the threshold or the use case changes.
+One record is sent for every inspection, and one when the lot, the threshold, the use case or the model changes.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `UnoQdemo` | `STRING` | Always `visual-inspection` |
-| `status` | `STRING` | `ok` (inspection), `ready` (page first opened), `lot`, `threshold`, `use-case`, or `error` |
+| `status` | `STRING` | `ok` (inspection), `ready` (page first opened), `lot`, `threshold`, `use-case`, `installing` (a model install started), `model` (a new model is in use), or `error` |
 | `use_case` | `STRING` | Id of the use case in use: `tray`, `cells`, or your own |
 | `result` | `STRING` | `pass` or `fail`, whatever words the use case shows on the page |
 | `has_anomaly` | `STRING` | `true` when the result is `fail` |
@@ -200,6 +224,7 @@ The totals travel with every record, so the cloud keeps the right count even if 
 | `set-threshold` | `threshold` | Sets the anomaly threshold (see below); `0` goes back to the model's own |
 | `inspect-sample` | `sample` | Inspects one of the samples of the use case in use, named by file name (with or without extension) or by its number in the list |
 | `set-use-case` | `use_case` | Switches to another use case, named by its id or its title. Starts that use case's first lot and sets the threshold back to `0` |
+| `install-model` | `api_key` | Installs the model of an Edge Impulse project and puts it in use: the project's API key, optionally with the project id before or after it. Boards with the model installer only, see [Install a Model without App Lab](#install-a-model-without-app-lab) |
 
 A command that cannot be carried out, such as an unknown sample, is answered with a `status` = `error` record.
 

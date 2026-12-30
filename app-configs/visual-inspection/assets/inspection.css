@@ -235,3 +235,22 @@ select.vi-input:disabled {
   }
 }
 
+/* The model installer, on boards that have it */
+.vi-installer {
+  margin-top: 8px;
+}
+
+.vi-installer summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vi-installer .vi-row {
+  margin-top: 6px;
+}
+
+.vi-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

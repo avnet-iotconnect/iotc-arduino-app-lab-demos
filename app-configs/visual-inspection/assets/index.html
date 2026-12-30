@@ -87,6 +87,21 @@ The words for what is inspected (tray, cell, ...) come from the use case in use:
                 </div>
                 <p id="modelLine" class="vi-hint"></p>
                 <p id="modelWarning" class="vi-hint vi-warning"></p>
+                <details id="installerPanel" class="vi-installer" style="display: none">
+                  <summary>Use a model you trained</summary>
+                  <p class="vi-hint">
+                    Paste the API key of your Edge Impulse project (Dashboard &gt; Keys). The board has Edge Impulse build
+                    the model, downloads it and restarts this app with it. That takes a few minutes.
+                  </p>
+                  <div class="vi-row">
+                    <input type="password" id="installKey" class="vi-input" placeholder="API key: ei_..." autocomplete="off" spellcheck="false" />
+                  </div>
+                  <div class="vi-row">
+                    <input type="text" id="installProject" class="vi-input" inputmode="numeric" placeholder="Project ID (optional)" autocomplete="off" />
+                    <button id="installButton" class="vi-btn">Install</button>
+                  </div>
+                  <p id="installStatus" class="vi-hint"></p>
+                </details>
               </div>
 
               <div class="control-group vi-group">
