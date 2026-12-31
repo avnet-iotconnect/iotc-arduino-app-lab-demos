@@ -48,14 +48,23 @@ The values in the pictures of this guide are examples. Yours are on your card.
 
    <img src="images/1h-02-sign-up.png" alt="The sign-up page on a phone, twice. Left: the form with name, email, company and password filled in, the Event code field (mark 1) and the Board code field (mark 2), and the Create my login button. Right: the answer You are signed up, with the board, the device and the login, and two framed addresses: the /IOTCONNECT address to log in at and the address of the board's inspection page" width="560">
 
-4. Log in at the /IOTCONNECT address the page gives you, with that email address and password. You see one device,
-   yours, and it is connected.
+4. Open the /IOTCONNECT address the page gives you. Enter your email address and select **Next**, then enter your
+   password and select **Log In**. The **/IOTCONNECT Dashboard** opens after a few seconds.
+5. In the menu on the left, point at the **Devices** icon ① and select **Device** ② in the list that opens.
+
+   <img src="images/1h-13-iotc-devices-menu.png" alt="The menu on the left of /IOTCONNECT with the pointer on the Devices icon (mark 1): a list opens beside it, with Device as its second entry (mark 2)" width="480">
+
+   The list has one device, yours: its **Unique ID** ③ is the **Device** on your card, and it is **CONNECTED** ④.
+   Leave this browser tab open. You come back to it in Part 3.
+
+   <img src="images/1h-14-iotc-device-list.png" alt="The Devices list of /IOTCONNECT with one row: the device's Unique ID, which is a link (mark 3), its name, the template arduino, its entity, and the green CONNECTED sign under Provisioning Status (mark 4)" width="800">
 
 ## Part 2: Inspect (10 minutes)
 
-1. Open the **Inspection page** address from your card.
+1. Open the **Inspection page** address from your card in a second browser tab.
 
-   If the name does not open, ask your presenter for the board's IP address.
+   If the name does not open, try it once more. If it still does not, ask your presenter for the board's IP
+   address.
 2. Read the line under **Use case**: **Model in use** ① names the model on your board. It was trained on pictures
    of complete trays only.
 3. Click the sample `good 01` ②, then **Run Inspection** ③.
@@ -64,40 +73,60 @@ The values in the pictures of this guide are examples. Yours are on your card.
 
    The verdict ① is **PASS**: the model found nothing on this tray that it has not seen on a complete one.
 
-   <img src="images/1h-04-pass.png" alt="The result of a good tray: the picture of the tray without any mark, and the green verdict box PASS with the highest anomaly score, 0 regions marked and the time (mark 1)" width="800">
+   <img src="images/1h-04-pass.png" alt="The result of a good tray: the picture of the tray without any mark, and the green verdict box PASS with a highest anomaly score of 19.16, 0 regions marked and the time the inspection took (mark 1)" width="800">
 
 4. Click **Next tray** and run a few of the `defect ...` samples. Each one is a **FAIL**, with red squares on the
    defect: a missing part, a reversed syringe, a wrong-colour cap, a thread, a stain.
 5. Read a result:
    - The verdict box ① gives the verdict, the highest anomaly score and how many regions were marked.
-   - Red squares ② mark the regions the model flagged. Here the clamp is missing from its nest.
+   - Red squares ② mark the regions the model flagged: the darker the red, the higher the score. Here the clamp
+     is missing from its nest.
    - The totals ③ count every inspection of the lot, and the line under them names the last one.
    - **Next tray** ④ takes you back to the samples.
 
-   <img src="images/1h-05-fail.png" alt="The result of a tray without its clamp: the red verdict box FAIL with the highest anomaly score and 10 regions marked (mark 1), red squares on the empty clamp nest of the tray picture (mark 2), the totals 5 inspected, 2 rejected, 60% yield with the last inspection named under them (mark 3) and the Next tray button (mark 4)" width="800">
+   <img src="images/1h-05-fail.png" alt="The result of a tray without its clamp: the red verdict box FAIL with a highest anomaly score of 40.78 and 60 regions marked (mark 1), red squares over the empty clamp nest of the tray picture (mark 2), the totals 5 inspected, 2 rejected, 60% yield with the last inspection named under them (mark 3) and the Next tray button (mark 4)" width="800">
 
 The model was never shown a defect. It marks what it has not seen on a complete tray.
 
-The pictures of the inspection page in this guide were made with a test model. Your scores, marks and times will
-differ.
+The pictures of the inspection page were taken on a board with the workshop's kit-tray model. Your scores and
+times can differ a little, and they will differ once your own model is on the board.
 
 ## Part 3: Follow It in /IOTCONNECT (10 minutes)
 
 Every inspection is published as it happens. The pictures stay on the board: the cloud gets the verdict, the scores,
 the lot and its totals, and the name of the model that judged.
 
-<img src="images/1h-06-cloud-record.png" alt="What leaves the board. On the board: the picture of the tray with its red marks, which stays there. An arrow, one record as it happens, leads to /IOTCONNECT: the telemetry of the device with result fail, image_name defect-missing-clamp.jpg, anomaly_max_score 8.622, detection_count 10, lot_id LOT-0001, inspected_count 5, reject_count 2, yield_pct 60.0, threshold 0.0 and model_name Track A" width="800">
+<img src="images/1h-06-cloud-record.png" alt="What leaves the board. On the board: the picture of the tray with its red marks, which stays there. An arrow, one record as it happens, leads to /IOTCONNECT: the telemetry of the device with result fail, image_name defect-missing-clamp.jpg, anomaly_max_score 40.783, detection_count 60, lot_id LOT-0001, inspected_count 5, reject_count 2, yield_pct 60.0, threshold 0.0 and model_name Track A" width="800">
 
-1. In /IOTCONNECT, open your device and look at its live telemetry. Run an inspection on the page and find the new
-   record: `result`, `lot_id`, `inspected_count`, `reject_count`, `yield_pct`, `anomaly_max_score`, `image_name`,
-   `model_name`.
-2. Now run the station from the cloud. Send these commands to your device and watch the page follow:
+Keep two browser tabs side by side for this part: /IOTCONNECT and your board's inspection page.
 
-   | Command | Parameter | What happens on the page |
+1. In the /IOTCONNECT tab, select your device's **Unique ID** in the list of devices (mark ③ in Part 1). The
+   device's page opens.
+2. Select **Live Data** ①. Then run an inspection on your board's page. Within ten seconds its record appears at
+   the top of the list ②, as one line of text. Find these names in it, each with its value: `result`, `lot_id`,
+   `inspected_count`, `reject_count`, `yield_pct`, `anomaly_max_score`, `image_name`, `model_name`.
+
+   The list holds only the records that arrive while **Live Data** is open. If it stays at **No telemetry data
+   available**, run another inspection.
+
+   <img src="images/1h-15-iotc-live-data.png" alt="The device's page in /IOTCONNECT with Live Data selected in the list on its left (mark 1). Under Telemetry, the newest record is on top (mark 2): one line of text with lot_id LOT-0001, inspected_count 2, reject_count 1, yield_pct 50, model_name Track A, result fail, image_name defect-missing-clamp.jpg and anomaly_max_score 40.783. The record of the inspection before it is under it" width="800">
+
+3. Now run the station from the cloud. Select **Command** ①. Open the **Command** list ② and choose `set-lot`: the
+   list is long, and typing `set` in it shortens it. Type `LOT-0002` under **Parameter Value** ③ and select
+   **Execute Command** ④.
+
+   <img src="images/1h-16-iotc-command.png" alt="The device's page in /IOTCONNECT with Command selected in the list on its left (mark 1): the Command list with set-lot chosen (mark 2), the Parameter Value field with LOT-0002 typed in (mark 3) and the Execute Command button (mark 4)" width="800">
+
+   /IOTCONNECT answers **Command sent**. A few seconds later your board's page shows the lot `LOT-0002`, with its
+   totals at zero.
+4. Send two more commands the same way and watch the board's page follow:
+
+   | Command | Parameter Value | What happens on the board's page |
    | --- | --- | --- |
-   | `set-lot` | `LOT-0002` | A new lot starts and the totals go back to zero |
-   | `inspect-sample` | `3` | The third sample in the list is inspected and counted, marked as requested from the cloud |
-   | `inspect-sample` | `defect-missing-vial` | The sample with that name is inspected |
+   | `inspect-sample` | `3` | The third sample in the list is inspected: the totals count it, and the line under them names it with `requested from the cloud` |
+   | `inspect-sample` | `defect-missing-vial` | The sample with that name is inspected and counted the same way |
+
+   Both inspections also arrive under **Live Data**, like the ones you start on the page.
 
 ## Part 4: Train Your Own Model (18 minutes)
 
@@ -124,24 +153,30 @@ on your board.
 
    <img src="images/lab-18-model-testing.png" alt="The Model testing page of Edge Impulse Studio: the Classify all button (mark 1), the Anomaly column with each picture's score (mark 2), the Result column (mark 3) and the Results panel with the accuracy and the confusion matrix (mark 4)" width="800">
 
-6. Open **Dashboard** > **Keys** and copy the project's API key. It starts with `ei_`.
+6. Get an API key for your project. Open **Dashboard** and its **Keys** tab. If no API key is listed there,
+   select **+ Add new API key**, give it a name such as `board`, choose the role `Ingestion + deployment` and
+   select **Create API key**. Copy the key and keep it at hand until step 7 is done. It starts with `ei_`.
+
+   The same tab also lists HMAC keys: those are not what the board needs.
 7. On your board's page, open **Use a model you trained** ①, paste the key ② and select **Install** ③.
 
    <img src="images/1h-08-install-model.png" alt="The inspection page with the panel Use a model you trained open under the use case (mark 1): the API key field with a key pasted, shown as dots (mark 2), the optional Project ID field and the Install button (mark 3)" width="800">
 
-   The page shows each step ①: Edge Impulse builds the model for the board, the board downloads it and restarts the
-   app. This takes a few minutes, and the page loses its connection for a moment at the end.
+   The button reads **Installing...**, and the line under it ① names each step: Edge Impulse builds the model for
+   the board, the board downloads it and restarts the app. This takes a minute or two. While the app restarts,
+   the page says that the connection to the board is lost. Leave it open: it carries on by itself.
 
    <img src="images/1h-09-installing.png" alt="The same panel while the board works: the button reads Installing, and the line under it says Edge Impulse is building the model for this board, then the board downloads it (mark 1)" width="800">
 
-   From /IOTCONNECT instead: send the command `install-model` with the key as its parameter.
-8. When the page is back, **Model in use** ① names your project, and the panel confirms the install ②. Run a good and
-   a defective sample again.
+   From /IOTCONNECT instead: on the **Command** tab of your device, send the command `install-model` with the key
+   as its **Parameter Value**, as in Part 3.
+8. When the page is back, **Model in use** ① names your project, and the panel confirms the install ②. The totals
+   of the lot start at zero again, because the app was restarted. Run a good and a defective sample again.
 
    <img src="images/1h-10-model-installed.png" alt="The inspection page after the install: the line Model in use: Track A PT, 160 x 160 input (mark 1), and in the panel the line Model 'Track A PT' is installed and in use (mark 2)" width="800">
 
-9. Look at the telemetry in /IOTCONNECT: `model_name` is now your project's name. Every record says which model
-   judged.
+9. Look at the next record under **Live Data** in /IOTCONNECT: `model_name` is now your project's name. Every
+   record says which model judged.
 
 If your model is not ready in time, carry on with the one that came with the board: it was made the same way.
 
@@ -156,10 +191,12 @@ the model: the hint under the field shows its value.
 1. Run the five good samples and write down the highest score you see among them.
 2. Run a few defective samples and write down the lowest score among those. The gap between the two numbers is your
    margin.
-3. Set the threshold ① above that lowest defective score and select **Apply** ②, or send `set-threshold` from
-   /IOTCONNECT. Run that defective sample again: it now passes ③. A tolerant threshold lets a real defect through.
+3. Set the threshold ① above that lowest defective score and select **Apply** ②, or send `set-threshold` with that
+   number from /IOTCONNECT. Run that defective sample again: it now passes ③. A tolerant threshold lets a real
+   defect through. In the picture, a tray with a blue cap in place of an orange one scores 27.65 and passes a
+   threshold of 28.
 
-   <img src="images/1h-11-threshold.png" alt="A tray whose vial is not seated in its nest, inspected with the anomaly threshold set to 5.5 (mark 1) and applied (mark 2): the verdict box reads PASS, with a highest anomaly score of 4.95 under the threshold of 5.5 (mark 3)" width="800">
+   <img src="images/1h-11-threshold.png" alt="A tray with a blue cap in place of an orange one, inspected with the anomaly threshold set to 28 (mark 1) and applied (mark 2): the verdict box reads PASS, with a highest anomaly score of 27.65 under the threshold of 28 (mark 3)" width="800">
 
 4. Set the threshold back to `0`.
 
@@ -200,12 +237,14 @@ laptop is on the workshop Wi-Fi. Open the app `visual-inspection` under **My App
 | What you see | Likely cause | What to do |
 | --- | --- | --- |
 | The inspection page does not open | The laptop is not on the workshop Wi-Fi, or it does not resolve the board's name | Check the Wi-Fi. Ask your presenter for the board's IP address. Or open the page on a phone that is on the workshop Wi-Fi |
-| The page opens but says the connection to the board is lost | The app is starting, or restarting after a model install | Wait a minute and reload the page |
+| The page opens but says the connection to the board is lost | The app is starting, or restarting after a model install | Wait a minute. If the page does not carry on by itself, reload it |
 | The sign-up page refuses the board code | A typing mistake: the code has no `0`, `O`, `1`, `I` or `L` | Type it again from the card |
 | The sign-up page says the email address is known | You already have an /IOTCONNECT account on this system | Ask your presenter |
 | /IOTCONNECT shows no device | You are logged in with another account | Log out, and log in with the email address you signed up with |
+| **Live Data** stays at **No telemetry data available** | It lists only the records that arrive while it is open | Leave it open, run another inspection and wait ten seconds |
+| /IOTCONNECT answers **Command sent**, and nothing changes on the board's page | The board lost its connection to /IOTCONNECT at some time and found it again. Since then, commands do not reach it | Unplug the board and plug it in again. It is back in about two minutes, with the model it had |
 | No **Clone this project** in Edge Impulse | You are not logged in | Log in, then open the presenter's link again |
-| **Install** answers that the key is not accepted | The key was cut off when it was copied | Copy it again from **Dashboard** > **Keys** |
+| **Install** answers that the key is not accepted | The key was cut off when it was copied, or its role does not allow deployment | Copy it again from **Dashboard** > **Keys**. If that does not help, add a new key there with the role `Ingestion + deployment` |
 | **Install** answers that the project has no trained model | Training did not finish | Wait for **Job completed (success)** in step 4 of Part 4, then install again |
 | There is no **Use a model you trained** on the page | The board has no model installer | Ask your presenter |
 | Every tray fails, or every tray passes | The model in use does not fit the pictures | Read **Model in use**. Ask your presenter to put the ready-made model back |
