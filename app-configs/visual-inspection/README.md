@@ -149,8 +149,8 @@ About the key:
 
 A board without the installer does not show **Use a model you trained**, and answers `install-model` with a `status` = `error` record.
 
-> [!IMPORTANT]
-> This path was tested on a PC against stand-ins for the board's App Lab service and for Edge Impulse, not yet on a board. It relies on the endpoint App Lab itself uses to install a model, `PUT /v1/models/ei/projects/<id>` of the App Lab CLI 0.15.0 service.
+> [!NOTE]
+> This path ran on one board on 31 December 2026, with the App Lab CLI 0.15.0. From the page, the first install of a project took 75 seconds and later ones about 30 seconds. `install-model` from /IOTCONNECT took 35 seconds. The board found the project from the key alone, and a key with the role **Ingestion + deployment** was enough. The path relies on the endpoint App Lab itself uses to install a model, `PUT /v1/models/ei/projects/<id>` of that service.
 
 ## Add Your Own Use Case
 
@@ -294,5 +294,6 @@ service, so the app connects through the /IOTCONNECT brick (main README, section
 - Switching the use case does not switch the model. Select the matching model in the brick's **AI models** tab and start the app again.
 - On the UNO Q with the relay client, the relay forwards one record per app every 5 seconds. Inspections closer together than that still count, and the next record carries the correct totals.
 - The relay service hands every cloud command to an app twice. The app ignores the second copy: the same command with the same parameter, arriving while the first is being handled or within half a second after it. An `inspect-sample` from the cloud therefore counts once. To inspect the same sample twice, send the command again a moment later.
+- The relay service drops an app that has sent nothing for 60 seconds, and the relay client then waits 5 seconds before it connects again. A cloud command that arrives in those seconds reaches no app. The app therefore registers with the relay service again every 25 seconds, which publishes nothing.
 - An uploaded picture is scaled down to 1024 pixels on its long side in the browser before it is sent to the board.
 - If you change the device template in /IOTCONNECT, re-create the device or update it to match these fields.

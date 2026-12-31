@@ -34,9 +34,16 @@ row "Free on $HOME" "$(df -h --output=avail "$HOME" 2> /dev/null | tail -1 | tr 
 
 section "Network"
 for dev in /sys/class/net/wl*; do
-  [[ -e "$dev" ]] && row "Wi-Fi interface" "$(basename "$dev")  $(cat "$dev/address" 2> /dev/null)"
+  [[ -e "$dev" ]] || continue
+  # The board is named after the radio's own address. On no network, the interface scans with a random one.
+  OWN="$(cat "$dev/phy80211/macaddress" 2> /dev/null || cat "$dev/address" 2> /dev/null)"
+  NOW="$(cat "$dev/address" 2> /dev/null)"
+  row "Wi-Fi interface" "$(basename "$dev")  $OWN$([[ "$NOW" != "$OWN" ]] && echo "  (in use now: $NOW)")"
 done
 row "IP addresses" "$(hostname -I 2> /dev/null)"
+# A board starts with the date it was last switched off. Until the network has set its clock, the certificate of
+# /IOTCONNECT can look not yet valid to it, and the relay service then cannot connect.
+row "Clock" "$(date -u '+%Y-%m-%d %H:%M UTC'), set from the network: $(timedatectl show -p NTPSynchronized --value 2> /dev/null || echo unknown)"
 row "Docker bridge" "$(ip -4 -o addr show docker0 2> /dev/null | awk '{print $4}')"
 if command -v nmcli > /dev/null; then
   row "nmcli" "found"

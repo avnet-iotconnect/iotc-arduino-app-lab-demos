@@ -11,7 +11,20 @@ cut down to what pre-onboarded boards need: no board kit, no approval mail, no d
 state. What it knows about the boards is a copy of the fleet manifest, packaged with the code.
 
 > [!IMPORTANT]
-> **Status, December 2026:** this has never been deployed and has never talked to /IOTCONNECT.
+> **Status, 31 December 2026:** this has never been deployed. Its calls to /IOTCONNECT have run from a PC, by
+> calling the Lambda handler with the manifest of one board.
+> - **Run against `awspoc` from a PC:**
+>   - A sign-up: the user was created, logged in 6 seconds later, and saw one entity and one device, its own.
+>     Devices of other entities were not visible to it. A wrong event code, a wrong board code and a weak
+>     password were refused. The sign-up took 15 seconds as the first call, with the login and the timezone
+>     list: half of the Lambda's 30 seconds.
+>   - The fleet data (`GET /api/fleet`), for a board that had not reported yet and for a reporting one.
+>     `Device/lookup` returned all 1,089 devices of the account in one answer, and a call took 5 to 8 seconds. A
+>     device that has never reported has a row per attribute with no value, dated when it was created: the fleet
+>     view no longer counts that as a report.
+>   - A command to the board (`POST /api/fleet/command`): it reached the app about 5 seconds later. The value of
+>     a command is written to the log. That of `install-model` is an API key and was logged too: it is now
+>     left out.
 > - **Tested on a PC,** against a stand-in for the /IOTCONNECT REST API: 63 checks of the Lambda handler with
 >   API Gateway events (the pages, a sign-up, every sign-up error, two people on one board, the fleet view
 >   without, with a wrong and with the right host key, the fleet data, a command to all boards with boards that

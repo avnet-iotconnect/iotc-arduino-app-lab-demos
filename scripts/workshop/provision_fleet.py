@@ -136,7 +136,8 @@ class Client:
         try:
             out = self._req("GET", self.urls["deviceBaseUrl"] + "/Device/uniqueId/" + urllib.parse.quote(duid))
         except IoTConnectError as e:
-            if getattr(e, "status", None) in (400, 404):
+            # /IOTCONNECT answers an unknown device id with HTTP 409 and the error "DeviceNotFound".
+            if getattr(e, "status", None) in (400, 404) or "DeviceNotFound" in str(e):
                 return None
             raise
         rows = _rows(out)
@@ -204,7 +205,10 @@ def adb_serials(adb):
 
 def board_mac(board):
     """MAC address of the board's Wi-Fi interface (the first other interface if it has none)."""
-    out = board.sh("cat /sys/class/net/wl*/address 2>/dev/null || "
+    # phy80211/macaddress is the address the radio was made with. "address" is not, while the board is on no
+    # network: NetworkManager then scans with a random address and changes it every few minutes.
+    out = board.sh("cat /sys/class/net/wl*/phy80211/macaddress 2>/dev/null || "
+                   "cat /sys/class/net/wl*/address 2>/dev/null || "
                    "cat /sys/class/net/e*/address 2>/dev/null || true")
     for line in out.splitlines():
         mac = line.strip().lower()
@@ -213,14 +217,32 @@ def board_mac(board):
     return ""
 
 
-def ensure_certificate(board, creds_dir, duid):
-    """Key and self-signed certificate on the board, made there with the parameters of scripts/credentials.sh."""
+def certificate_name(board, cert):
+    """The common name in the subject of a certificate on the board, or "" when it cannot be read."""
+    out = board.sh("openssl x509 -in %s -noout -subject 2>/dev/null || true" % cert)
+    m = re.search(r"CN\s*=\s*([^,/\n]+)", out)
+    return m.group(1).strip() if m else ""
+
+
+def ensure_certificate(board, creds_dir, duid, new_device=False):
+    """Key and self-signed certificate on the board, made there with the parameters of scripts/credentials.sh.
+
+    Returns the certificate, whether it was made now, and the suffix under which an earlier pair was set aside.
+    A board that was onboarded before holds the certificate of that device, and /IOTCONNECT refuses a
+    certificate it already has ("The certificate is already provisioned or registered"). So for a device that
+    is not in /IOTCONNECT yet, a certificate that does not carry this device id is set aside and a new one made.
+    """
     key, cert = creds_dir + "/device-pkey.pem", creds_dir + "/device-cert.pem"
     if not board.ok("test -d %s -a -w %s" % (creds_dir, creds_dir)):
         raise BoardError("%s: %s is missing or not writable - run scripts/workshop/board_prep.sh on the board first"
                          % (board.serial, creds_dir))
-    made = False
-    if not board.ok("test -s %s -a -s %s" % (key, cert)):
+    made, aside = False, ""
+    have = board.ok("test -s %s -a -s %s" % (key, cert))
+    if have and new_device and certificate_name(board, cert) != duid:
+        aside = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        board.sh("mv %s %s.%s && mv %s %s.%s" % (key, key, aside, cert, cert, aside))
+        have = False
+    if not have:
         board.sh("openssl ecparam -name prime256v1 -genkey -noout -out %s && "
                  "openssl req -new -days 36500 -nodes -x509 -subj '/C=US/ST=IL/L=Chicago/O=IoTConnect/CN=%s' "
                  "-key %s -out %s && chmod 600 %s" % (key, duid, key, cert, key))
@@ -228,14 +250,15 @@ def ensure_certificate(board, creds_dir, duid):
     pem = board.sh("cat " + cert).strip()
     if "BEGIN CERTIFICATE" not in pem:
         raise BoardError("%s: %s does not hold a certificate" % (board.serial, cert))
-    return pem + "\n", made
+    return pem + "\n", made, aside
 
 
 def restart_relay(board, wait=20):
     """The relay runs as the adb user with Restart=always, so ending it makes systemd start it with the new files."""
     if not board.ok("systemctl cat iotc-relay >/dev/null 2>&1"):
         return "not installed (run scripts/workshop/board_prep.sh on the board)"
-    board.sh("pkill -f iotc-relay-server.py || true")
+    # [.] keeps the pattern from matching the command line of the adb shell that runs pkill, which would end it.
+    board.sh("pkill -f 'iotc-relay-server[.]py' || true")
     deadline = time.time() + wait
     while time.time() < deadline:
         time.sleep(2)
@@ -318,9 +341,16 @@ def provision_board(c, board, args, rows, dry):
     print("\n%s  seat %s  device %s  board name %s" % (board.serial, row["seat"], duid, row["board"] or "?"))
 
     if dry:
-        have = board.ok("test -s %s/device-cert.pem" % args.creds_dir)
+        cert = args.creds_dir + "/device-cert.pem"
+        if not board.ok("test -s " + cert):
+            what = "have the board make a certificate"
+        elif certificate_name(board, cert) != duid:
+            what = ("set aside the certificate the board holds (it was made for another device) and have the board "
+                    "make a new one, unless /IOTCONNECT already has this device")
+        else:
+            what = "keep the board's certificate"
         print("  dry run: would %s, create entity %s and device %s, write the config and restart the relay"
-              % ("keep the board's certificate" if have else "have the board make a certificate", row["entity"], duid))
+              % (what, row["entity"], duid))
         if known is None:
             rows.append(row)  # in memory only, so the next board gets the next seat
         return None
@@ -333,8 +363,11 @@ def provision_board(c, board, args, rows, dry):
             "%s: /IOTCONNECT already has a device %s, but the board holds no certificate (it was reflashed or "
             "its credentials were deleted). Delete that device in /IOTCONNECT, then run again."
             % (board.serial, duid))
-    cert_pem, made = ensure_certificate(board, args.creds_dir, duid)
+    cert_pem, made, aside = ensure_certificate(board, args.creds_dir, duid, new_device=not dev)
     print("  certificate: %s" % ("made on the board" if made else "already on the board"))
+    if aside:
+        print("  the board held the certificate of another device: kept in %s as device-cert.pem.%s and "
+              "device-pkey.pem.%s" % (args.creds_dir, aside, aside))
     if not dev:
         if not row.get("entity_guid"):
             hit = next((e for e in c.entities() if e.get("name") == row["entity"]), None)

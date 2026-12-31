@@ -5,3 +5,7 @@ data/iotconnect/
 **/data/iotconnect/
 # App Lab runtime cache
 .cache/
+# fleet manifest and cards of scripts/workshop/provision_fleet.py: they hold the board codes
+workshop-fleet.csv
+workshop-fleet.csv.tmp
+workshop-cards.html

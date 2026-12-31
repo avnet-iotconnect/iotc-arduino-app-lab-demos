@@ -352,7 +352,9 @@ def latest(c, row, device):
         k, ts = r.get("attributeName"), r.get("deviceUpdatedDate") or ""
         if k and (k not in stamp or ts >= stamp[k]):
             values[k], stamp[k] = r.get("attributeValue"), ts
-        if ts and (newest is None or ts > newest):
+        # A device that has never reported has a row per attribute with no value, dated when it was created:
+        # that is not a report.
+        if ts and r.get("attributeValue") not in (None, "") and (newest is None or ts > newest):
             newest = ts
     age = None
     if newest:
@@ -403,7 +405,9 @@ def fleet_command(b):
            for r, res in zip(rows, results)]
     out += [{"duid": d, "ok": False, "error": "not a board of this workshop"} for d in unknown]
     sent = sum(1 for r in out if r["ok"])
-    print("fleet command %s %r: sent to %d of %d" % (command, value[:60], sent, len(out)))
+    # The value of install-model is an Edge Impulse API key: it stays out of the log.
+    shown = "(not shown)" if command == "install-model" else value[:60]
+    print("fleet command %s %r: sent to %d of %d" % (command, shown, sent, len(out)))
     return resp(200, {"command": command, "value": value, "sent": sent, "failed": len(out) - sent, "results": out})
 
 

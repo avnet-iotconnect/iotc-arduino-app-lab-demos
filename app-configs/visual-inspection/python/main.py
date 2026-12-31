@@ -40,6 +40,7 @@ RESULT_JPEG_QUALITY = 85
 MODEL_INFO_ATTEMPTS = 6  # the model runner can take a while to start; the brick itself retries each request
 MODEL_INFO_RETRY_S = 5
 REPEATED_COMMAND_S = 0.5  # the relay service hands every cloud command to an app twice, one right after the other
+RELAY_KEEPALIVE_S = 25  # the relay service drops an app it has not heard from for 60 seconds
 
 APP_DIR = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = APP_DIR / "assets" / "samples"
@@ -682,6 +683,26 @@ relay = IoTConnectRelayClient(
     command_callback=on_relay_command,
 )
 relay.start()
+
+
+def keep_relay_connection():
+    """Says hello to the relay service now and then, so that it keeps the connection of an idle station.
+
+    The relay service drops an app that has sent nothing for 60 seconds, and the app is then away for 5 seconds
+    before it connects again: a cloud command that arrives in that gap reaches no app and is lost. Registering
+    again is the one message that publishes nothing to the cloud.
+    """
+    while True:
+        time.sleep(RELAY_KEEPALIVE_S)
+        try:
+            if relay.is_connected():
+                with relay.lock:
+                    relay._send_message({"type": "register", "client_id": RELAY_CLIENT_ID})
+        except Exception as e:  # noqa: BLE001 - a hello that fails must not end the thread
+            print(f"Relay keep-alive failed: {e!r}")
+
+
+threading.Thread(target=keep_relay_connection, daemon=True).start()
 
 
 # ---- Web UI messages ----

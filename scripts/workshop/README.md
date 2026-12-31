@@ -7,21 +7,48 @@ browser, not Arduino App Lab. That includes a model the attendee trained: the bo
 Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
 
 > [!IMPORTANT]
-> **Status, December 2026:** neither script has run on a board or against /IOTCONNECT yet.
-> - `provision_fleet.py` was tested on a PC against a stand-in for the /IOTCONNECT REST API and a stand-in for
->   `adb`: a first run, a second run, a lost manifest, a reflashed board, a board without `/opt/demo`, a wrong
->   password. Its REST calls are the ones the i.MX 95 onboarding portal uses against `awspoc`.
-> - `board_prep.sh` was run only against stand-ins for the board's commands. The App Lab CLI commands it uses
->   (`system set-name`, `app new --from-app`, `app brick config --model`, `properties set default`,
->   `app restart --force`) were checked against the source of App Lab CLI 0.15.0, not tried.
-> - `model_agent.py` and the app's side of it were tested on a PC against stand-ins for the board's App Lab
->   service, for Edge Impulse and for the App Lab CLI: an install from the page and from the cloud command, a
->   model that is in use, a wrong key, a project without a trained model, an app that does not start again. The
->   request to the board's App Lab service is the one in the source of App Lab CLI 0.15.0. Looking up the
->   project from the key uses Edge Impulse's project list, which was not tried either.
+> **Status, 31 December 2026:** the dry run ran on one board, from the update to a served page and a model
+> installed from an API key. That board had been onboarded for an earlier event and ran App Lab CLI 0.13.0. The
+> results and the times are in the checklist of
+> [PRESENTER-1H.md](../../app-configs/visual-inspection/PRESENTER-1H.md#the-dry-run). A second board, a phone and
+> a power cycle by pulling the plug were not tried.
+> - `provision_fleet.py` has run against /IOTCONNECT (`awspoc`) with that board on USB: `list`, `provision` to
+>   the end (entity and device created, a certificate made on the board, the config written, the relay
+>   restarted), `provision` again after `board_prep.sh` had renamed the board, and `cards`. The device showed as
+>   connected. Four faults showed and are fixed:
+>   - While a board is on no network, its Wi-Fi interface carries a random address that changes every few
+>     minutes. The device id was taken from it. It now comes from the address the radio was made with.
+>     `board_prep.sh` took the board's name from the same place and is fixed the same way.
+>   - /IOTCONNECT answers a device id it does not know with HTTP 409, which the script took for a failure, so
+>     no new board could be provisioned.
+>   - /IOTCONNECT refuses a certificate it already has. A board that was onboarded before holds one: see
+>     [The Manifest](#the-manifest).
+>   - Restarting the relay ended the script's own `adb` shell.
 >
-> Prepare one board from start to finish, and see it online in /IOTCONNECT after a power cycle, before you
-> prepare the rest. Then update this note.
+>   Before that it was tested on a PC against a stand-in for the /IOTCONNECT REST API and a stand-in for `adb`:
+>   a first run, a second run, a lost manifest, a reflashed board, a board without `/opt/demo`, a wrong password.
+> - `board_check.sh` has run on that board, before and after the update. It gained a line for the clock: a
+>   board whose clock is not yet set from the network can take the certificate of /IOTCONNECT for not yet valid,
+>   and its relay service then does not connect.
+> - `board_prep.sh` has run on that board three times with App Lab CLI 0.15.0: a first run, a second run with
+>   `--wifi`, and a run with `--model`. Each ended with "No problems found". Two faults showed and are fixed:
+>   - CLI 0.13.0 has neither `app brick config` nor `app restart --force`, so the script now stops on a board
+>     with a CLI older than 0.15.0 and asks for the update.
+>   - The readiness report gave the address of a Docker bridge as the board's IP address.
+> - `model_agent.py` has run on that board: an install from the page, from the service itself and from the
+>   cloud command `install-model`, a model that is in use, and a project without a trained model. The board
+>   finds the project from the key alone. A wrong key and an app that does not start again were tried only on a
+>   PC against stand-ins.
+> - The app lost the relay service's connection once a minute while nobody used it, for 5 seconds each time, and
+>   a cloud command that arrived then was lost. `python/main.py` of the example now keeps the connection.
+> - Not fixed: after the relay service has lost and regained its connection to /IOTCONNECT, no command reaches
+>   the board until the service is restarted. See
+>   [PRESENTER-1H.md](../../app-configs/visual-inspection/PRESENTER-1H.md#where-attendees-get-stuck).
+> - On that board `arduino-app-cli system check` asks to add the user to a group `fastrpc`, which does not exist
+>   there. The app ran without it.
+>
+> See one board online in /IOTCONNECT after a power cycle by pulling the plug before you prepare the rest. Then
+> update this note.
 
 ## The Files
 
@@ -45,6 +72,13 @@ Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
 
 1. **Update each board** and restart it: section 1 of the [main README](../../README.md). This takes about half
    an hour per board, so run several at once.
+
+   Check the free space first with `df -h /`. The update downloads the new container images before it removes
+   the old ones. On the board of the dry run, which held the images of App Lab 0.13.0, 2.5 GB were free before
+   the update and 0.1 GB at its lowest point. A board with less runs out of space on the way.
+
+   Keep the terminal open until the update says `Upgrade completed. Restarting ...`. It ends with `Terminated`,
+   because the update restarts the App Lab service it runs in.
 2. **Clone this repository on each board:** section 2 of the main README.
 3. **Prepare each board.** In the board's terminal:
    ```bash
@@ -60,7 +94,7 @@ Edge Impulse project's API key ([The Model Installer](#the-model-installer)).
    starts it once. It ends with a readiness report. Run it again any time.
 
    It asks for the board's password once, for `sudo`, so run it in a terminal you can type in: the App Lab
-   terminal, or `adb shell`.
+   terminal, or `adb shell`. A command passed to `adb shell` has no terminal: use `adb shell -t` there.
 
    Add `--network-mode` to switch SSH on as well, as App Lab's network mode does. Attendees who have App Lab
    but whose USB ports are locked can then choose the board in App Lab over the workshop Wi-Fi, with the
@@ -102,6 +136,13 @@ board codes. Do not commit it.
 A board that was reflashed after it was provisioned has lost its certificate. The script then stops for that
 board and asks you to delete its device in /IOTCONNECT first.
 
+A board that was onboarded before, by hand or for an earlier event, holds the certificate of that device, and
+/IOTCONNECT accepts a certificate for one device only. For such a board the script keeps the old key and
+certificate in `/opt/demo` under their names with the date and time added, and has the board make a new pair.
+The board's earlier device stays in /IOTCONNECT, and the board no longer connects as it.
+
+The root `.gitignore` leaves out `workshop-fleet.csv` and `workshop-cards.html`: both hold the board codes.
+
 ## The Model Installer
 
 `board_prep.sh` installs `model_agent.py` as the service `iotc-model-agent`. It runs on the board itself, next to
@@ -113,9 +154,9 @@ the app. What the attendee does is in
 
 `journalctl -u iotc-model-agent` shows each step of an install. The key is not in it.
 
-In the dry run, check two things this depends on: that the board's App Lab service answers on
-`127.0.0.1:8800` (`curl -s http://127.0.0.1:8800/v1/version` on the board), and how long an install takes from
-**Install** to the page coming back, the first time (Edge Impulse builds the model) and the second.
+In the dry run the board's App Lab service answered on `127.0.0.1:8800`, and an install took 75 seconds from
+**Install** to the page coming back the first time (Edge Impulse builds the model) and about 30 seconds after
+that. A key with the role **Ingestion + deployment** is enough.
 
 ## The Ready-Made Model
 
@@ -128,4 +169,9 @@ file, under `/home/arduino/.arduino-bricks/models/custom-ei/`. To put the same m
 3. Copy it to each board: `adb push workshop-model /home/arduino/workshop-model`, then pass
    `--model /home/arduino/workshop-model` to `board_prep.sh`.
 
-This has not been tried: check on the second board that the app's page names the model under **Model in use**.
+Instead of step 1, the model installer does the same without App Lab: on a prepared board, paste the project's API
+key under **Use a model you trained** on the app's page.
+
+This was tried on one board only: its own copy of the model and the app's choice of it were removed, and
+`board_prep.sh --model` put the folder back and into use. Check on a second board that the app's page names the
+model under **Model in use**.

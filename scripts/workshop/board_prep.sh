@@ -73,6 +73,12 @@ done
 APP_DIR="$APPS_DIR/$APP"
 
 command -v arduino-app-cli > /dev/null || { echo "arduino-app-cli not found: run this on the board." >&2; exit 1; }
+# Steps 5 and 8 use 'app brick config' and 'app restart --force'. App Lab CLI 0.13.0 has neither, 0.15.0 has both.
+CLI_VERSION="$(arduino-app-cli version 2> /dev/null | sed -n 's/.*version[[:space:]]*\([0-9][0-9.]*\).*/\1/p' | head -1)"
+if [[ -n "$CLI_VERSION" && "$(printf '%s\n' 0.15.0 "$CLI_VERSION" | sort -V | head -1)" != "0.15.0" ]]; then
+  echo "App Lab CLI $CLI_VERSION is older than 0.15.0: update the board first (README section 1)." >&2
+  exit 1
+fi
 [[ -d "$LAB_DIR/python" ]] || { echo "Lab files not found at $LAB_DIR" >&2; exit 1; }
 [[ "$(id -u)" -ne 0 ]] || { echo "Run this as the board's user, not as root: it asks for sudo itself." >&2; exit 1; }
 echo "Some steps need sudo. Enter the board's password if asked."
@@ -81,7 +87,10 @@ sudo -v || { echo "sudo is needed." >&2; exit 1; }
 # 1. A name of its own. The card on the board carries it, and <name>.local is its address in the room.
 step "1. Board name"
 WLAN="$(for d in /sys/class/net/wl*; do [[ -e "$d" ]] && { basename "$d"; break; }; done)"
-MAC="$(cat "/sys/class/net/${WLAN:-none}/address" 2> /dev/null || true)"
+# phy80211/macaddress is the address the radio was made with. "address" is not, while the board is on no network:
+# NetworkManager then scans with a random address and changes it every few minutes.
+MAC="$(cat "/sys/class/net/${WLAN:-none}/phy80211/macaddress" 2> /dev/null \
+  || cat "/sys/class/net/${WLAN:-none}/address" 2> /dev/null || true)"
 if [[ -n "$MAC" ]]; then
   NAME="unoq-$(printf '%s' "$MAC" | tr -d ':' | tail -c 4)"
   if [[ "$(cat /etc/hostname)" == "$NAME" ]]; then
@@ -266,7 +275,9 @@ else
 fi
 
 step "Readiness of $(cat /etc/hostname)"
-IP="$(hostname -I 2> /dev/null | awk '{print $1}')"
+# The address the board reaches the network from. The first one "hostname -I" lists can be a Docker bridge.
+IP="$(ip -4 route get 1.1.1.1 2> /dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1)"
+[[ -n "$IP" ]] || IP="$(hostname -I 2> /dev/null | tr ' ' '\n' | grep -v -E '^(172\.(1[6-9]|2[0-9]|3[01])\.|$)' | head -1)"
 printf '   %-22s %s\n' "App Lab CLI" "$(arduino-app-cli version 2> /dev/null | head -1)"
 printf '   %-22s %s\n' "Wi-Fi MAC" "${MAC:-unknown}"
 printf '   %-22s %s\n' "IP address now" "${IP:-none}"
